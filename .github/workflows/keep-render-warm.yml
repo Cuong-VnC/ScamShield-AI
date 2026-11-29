@@ -12,7 +12,7 @@ permissions: {}
 jobs:
   ping:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 15
     steps:
       - name: Ping /health
         env:
@@ -20,7 +20,7 @@ jobs:
           HEALTH_URL: ${{ vars.RENDER_HEALTH_URL || 'https://scamshield-ai-be.onrender.com/health' }}
         run: |
           out=$(curl -sS -o body.json -w "%{http_code} %{time_total}" --retry 3 --retry-delay 10 \
-                --retry-all-errors --max-time 120 "$HEALTH_URL")
+                --retry-all-errors --max-time 180 "$HEALTH_URL")
           code=${out% *}; secs=${out#* }
           echo "HTTP $code trong ${secs}s"; cat body.json; echo
           echo "| URL | HTTP | Thời gian (s) |" >> "$GITHUB_STEP_SUMMARY"

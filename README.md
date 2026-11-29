@@ -1,83 +1,121 @@
 # ScamShield-AI
 
-Web kiểm tra đường link lừa đảo (phishing) bằng model AI v8 (NN → XGBoost).
+Web kiểm tra đường link lừa đảo (phishing) bằng model AI v8 (CNN+BiLSTM xếp chồng XGBoost), kèm giải thích dấu
+hiệu đáng ngờ và thông tin tên miền (DNS, WHOIS, TLS, HTTP). Giao diện song ngữ Việt / Anh.
 
-## Địa chỉ chính thức
+> Dự án học tập (nhóm ICTLab, USTH). Kết quả chỉ mang tính tham khảo: luôn cẩn trọng trước khi nhập mật khẩu,
+> mã OTP hay chuyển tiền trên bất kỳ trang web nào.
 
 | Thành phần | URL |
-|---|---|
-| Giao diện (Vercel, HTTPS) | https://gaost25uytingiare.vercel.app/ |
-| Backend API (Render) | https://scamshield-ai-be.onrender.com — kiểm tra: [`/health`](https://scamshield-ai-be.onrender.com/health) |
+| --- | --- |
+| Web (Vercel) | https://gaost25uytingiare.vercel.app/ |
+| API (Render) | https://scamshield-ai-be.onrender.com ([`/health`](https://scamshield-ai-be.onrender.com/health)) |
 
-`https://kiemtratenmien.vercel.app/` là bản thử nghiệm cũ, **không còn dùng** – mọi link chia sẻ dùng địa chỉ ở trên.
+`kiemtratenmien.vercel.app` là bản cũ, không còn dùng. Server miễn phí có thể mất khoảng 2 phút để khởi động lại
+sau một thời gian không dùng.
+
+## Cách quét một đường link
+
+1. Bộ quy tắc chạy trên trình duyệt ([url-analyzer.js](frontend/js/url-analyzer.js)) tách cấu trúc URL và liệt kê
+   dấu hiệu đáng ngờ.
+2. Backend (`POST /predict`) lần lượt tra danh sách trong Supabase, kiểm tra DNS, URLhaus, Google Safe Browsing
+   (Supabase, URLhaus và Safe Browsing chỉ chạy khi có key), whitelist rồi model AI.
+3. Backend lỗi hoặc quá chậm thì web dùng kết quả bộ quy tắc và ghi chú rõ.
+
+Trang báo cáo lưu báo cáo trên trình duyệt của người dùng và dẫn tới kênh cảnh báo chính thức.
 
 ## Cấu trúc
 
 ```
-backend/src/      FastAPI (main.py) – /predict, /health, /domain-info, /stats
-backend/models/   7 file model v8 (nạp khi khởi động)
-frontend/         web tĩnh (index.html, bao-cao.html, css/, js/)
-supabase/         đề xuất SQL
+frontend/           web tĩnh: index.html, bao-cao.html, css/, js/
+backend/src/        FastAPI: main.py, api_protection.py (CORS, rate limit), network_safety.py (chống SSRF),
+                    domain_info.py, features.py, database.py, public_stats.py
+backend/models/     7 file model v8
+supabase/           SQL đề xuất
+tests/              test_*.py (pytest), load_predict.py (đo tải)
+scripts/            uptime_check.sh
+docs/OPERATIONS.md  deploy, giám sát, log, branch protection, kết quả đo tải
+.github/            CI, ping giữ server thức, giám sát
+Dockerfile          image backend
 ```
 
 ## Chạy local
 
+Cần Python 3.11 (xem `.python-version`).
+
 ```bash
-python -m venv .venv && . .venv/bin/activate      # Windows: .venv\Scripts\activate
-pip install -r requirements.txt                   # Python 3.11 (xem .python-version)
-cp .env.example .env                              # điền key nếu có (không bắt buộc)
+python -m venv .venv && . .venv/bin/activate        # Windows: .venv\Scripts\activate
+pip install -r requirements.txt
+cp .env.example .env                                # điền key nếu có, không bắt buộc
 uvicorn backend.src.main:app --reload --port 8000
-python -m http.server 5500 --directory frontend   # mở http://localhost:5500
 ```
 
-Khi mở từ `localhost`, giao diện tự gọi `http://localhost:8000`; trên domain thật gọi Render
-(`DEFAULT_API` trong [frontend/js/api.js](frontend/js/api.js)). Ghi đè tạm bằng `?api=https://...`, xoá bằng `?api=reset`.
+Mở cửa sổ khác:
+
+```bash
+python -m http.server 5500 --directory frontend     # mở http://localhost:5500
+```
+
+Mở từ `localhost`, web tự gọi `http://localhost:8000`; trên domain thật gọi Render (`DEFAULT_API` trong
+[api.js](frontend/js/api.js)). Ghi đè tạm bằng `?api=https://...`, xoá bằng `?api=reset`. Không mở file HTML trực
+tiếp bằng `file://` vì API chặn origin đó.
+
+## API
+
+| Endpoint | Mô tả |
+| --- | --- |
+| `GET /health` | Trạng thái tiến trình, `models_loaded`, ngưỡng model. |
+| `POST /predict` | Body `{"url": "..."}`; trả `status`, `probability`, `risk_level`, `domain_info`, `source`. |
+| `GET /domain-info?url=` | Thông tin DNS / WHOIS / TLS / HTTP. |
+| `GET /stats` | Số URL đang lưu (cần SQL ở `supabase/proposals/`). |
+| `GET /docs` | Tài liệu tương tác của FastAPI. |
+
+Lỗi trả JSON gồm `detail`, `error_code`, `request_id`. Mã thường gặp: `INVALID_URL`, `URL_BLOCKED`,
+`RATE_LIMITED` (429), `SERVER_BUSY` (503, quá 4 lượt phân tích cùng lúc), `MODEL_NOT_READY`.
+
+## Biến môi trường
+
+| Biến | Mô tả |
+| --- | --- |
+| `PORT` | Cổng backend (mặc định 8000; Render tự đặt). |
+| `ALLOWED_ORIGINS` | Domain web được gọi API, cách nhau bởi dấu phẩy. Trống = web chính thức. Localhost luôn được phép. |
+| `SUPABASE_URL`, `SUPABASE_KEY` | Tuỳ chọn: danh sách đen/trắng và thống kê. Dùng key publishable/anon. |
+| `URLHAUS_API_KEY` | Tuỳ chọn. |
+| `GOOGLE_SAFE_BROWSING_API_KEY` | Tuỳ chọn. |
+| `SCAMSHIELD_STATS_V1_CONFIRMED` | `true` để `/stats` dùng hàm SQL v1 đã được rà soát. |
+| `FORWARDED_ALLOW_IPS` | Chỉ cho môi trường ngoài Render: proxy được tin. |
+
+Không commit file `.env`.
 
 ## Docker
 
 ```bash
 docker build -t scamshield-api .
 docker run --rm -p 8000:8000 --env-file .env scamshield-api
-curl http://localhost:8000/health        # {"status":"ok","models_loaded":true,...}
+curl http://localhost:8000/health
 ```
 
-Image chỉ chứa `backend/` + `requirements.txt` (dùng `tensorflow-cpu`), chạy bằng user không phải root, có
-`HEALTHCHECK`. Biến `PORT` được tôn trọng nên có thể deploy lên Render dạng Docker nếu cần. Không đưa `.env`
-vào image – truyền key bằng `--env-file` hoặc secret của nền tảng.
+Image chỉ chứa `backend/` và `requirements.txt`, chạy bằng user không phải root, có `HEALTHCHECK`.
 
-## CI (GitHub Actions)
+## Test và CI
 
-[`.github/workflows/ci.yml`](.github/workflows/ci.yml) chạy cho mỗi PR và khi push lên `main` /
-`Nhánh-của-đại-ca`:
+```bash
+pip install pytest
+python -m pytest tests/ -q
+```
 
-- **Backend:** cài `requirements.txt` trên Python 3.11, `compileall`, `pytest tests/` (khi có test), khởi động
-  uvicorn rồi kiểm tra `/health` có `models_loaded=true` và `POST /predict` trả 200.
-- **Frontend:** `node --check frontend/js/*.js`, phục vụ `frontend/` và kiểm tra trang chính, `api.js`, mọi file
-  JS/CSS mà HTML tham chiếu đều tồn tại.
-- **Docker:** build image, chạy container, chờ `/health` báo model đã nạp.
+[CI](.github/workflows/ci.yml) chạy cho mỗi PR và khi push lên `main` / `Nhánh-của-đại-ca`:
 
-Job nào lỗi thì PR hiện đỏ. Nên bật *Branch protection → Require status checks* cho `main`.
+- **Backend:** cài thư viện, `compileall`, `pytest`, khởi động API và gọi `/health`, `/predict`.
+- **Frontend:** `node --check`, kiểm tra các file HTML tham chiếu đều tồn tại.
+- **Docker:** build image, chạy container, chờ model nạp xong.
 
-## Giảm cold start của Render
+## Deploy
 
-Render gói miễn phí cho server ngủ sau ~15 phút không có request; lần gọi đầu sau đó mất 30–90 giây.
-[`.github/workflows/keep-render-warm.yml`](.github/workflows/keep-render-warm.yml) ping `/health` mỗi 10 phút và
-ghi thời gian phản hồi vào trang tóm tắt của mỗi lần chạy.
+Backend trên Render, web trên Vercel (Root Directory `frontend`). Các bước, cách kiểm tra và quay lại bản cũ:
+[docs/OPERATIONS.md](docs/OPERATIONS.md).
 
-- Workflow theo lịch **chỉ chạy trên nhánh mặc định (`main`)** – cần merge vào `main` mới có hiệu lực.
-- URL mặc định là backend ở trên; đổi bằng biến repo `RENDER_HEALTH_URL` (Settings → Secrets and variables →
-  Actions → Variables).
-- GitHub có thể trễ lịch vài phút. Nếu vẫn gặp cold start, thêm một dịch vụ ping ngoài (UptimeRobot,
-  cron-job.org, 5 phút/lần vào `/health`) hoặc nâng gói Render trả phí (không ngủ).
+## Model và dữ liệu
 
-## Tên miền & HTTPS
-
-- Vercel tự cấp chứng chỉ TLS và chuyển `http://` → `https://` (308, có HSTS).
-- Gắn tên miền riêng: Vercel → Project → Settings → Domains → thêm domain; tại nhà cung cấp DNS tạo `CNAME`
-  `www` → `cname.vercel-dns.com` (domain gốc dùng bản ghi `A` theo hướng dẫn của Vercel). Sau khi domain chạy,
-  cập nhật bảng *Địa chỉ chính thức* ở trên.
-- Gỡ bản cũ: trong project `kiemtratenmien` trên Vercel, xoá project hoặc thêm redirect sang domain chính.
-
-## Nguồn dữ liệu
-
-PhishVN – Mendeley Data v4 (CC BY 4.0) · PhiUSIIL – UCI #967 (CC BY 4.0).
+Notebook train và dataset không nằm trong nhánh này; xem thư mục `Train model/` trên nhánh `main`.
+Nguồn dữ liệu: PhishVN – Mendeley Data v4 (CC BY 4.0) · PhiUSIIL – UCI #967 (CC BY 4.0).
