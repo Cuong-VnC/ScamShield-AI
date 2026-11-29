@@ -29,12 +29,13 @@ import env_config  # noqa: F401 — nạp .env (local) trước khi đọc URLHA
 from database import check_url_in_db
 from domain_info import get_domain_info, resolve_dns
 from network_safety import UnsafeTarget, public_addresses
-from api_protection import ApiError, RequestProtection, analysis_slot, error_response, log_failure, logger
+from api_protection import (ApiError, RequestProtection, analysis_slot, cors_options,
+                            error_response, log_failure, logger)
 from public_stats import router as stats_router
 
 app = FastAPI()
 app.add_middleware(RequestProtection)
-app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["*"], allow_headers=["*"])
+app.add_middleware(CORSMiddleware, **cors_options())
 app.include_router(stats_router)
 
 # Access logs include the query string. RequestProtection logs fixed routes and IDs.
