@@ -63,7 +63,8 @@ Quay lại bản cũ: Render → Deploys → *Rollback* ở bản trước; Verc
 
 ## 3. Cold start (D-05)
 
-Đo ngày 29/11/2026: request đầu sau khi server ngủ mất **122 s**, request ngay sau đó **0,3 s**.
+Đo ngày 29/11/2026: request đầu sau khi server ngủ mất **122 s**, request ngay sau đó **0,3 s**. Đo lại ngày
+06/12/2026 (chưa có dịch vụ ping nào chạy): vẫn **122 s**.
 Mục tiêu: lần quét đầu < 10 s trong giờ dùng thật.
 
 - `.github/workflows/keep-render-warm.yml` ping `/health` mỗi 10 phút. Lịch chỉ chạy trên `main` và GitHub có thể
@@ -156,8 +157,22 @@ dập hơn người dùng thật.
 Đề xuất, theo thứ tự: (1) cache kết quả theo URL (B-03); (2) giao diện tự thử lại khi nhận `SERVER_BUSY` theo
 `Retry-After`; (3) nếu cần phục vụ hơn 4 người cùng lúc, nâng gói Render (thêm CPU và RAM) trước khi tăng số slot.
 
-**Chưa đo trên Render.** Khi đo thật: chạy ngoài giờ dùng, không dùng `--fake-ips` (rate limit theo IP sẽ trả 429
-sau 15 lượt từ cùng một máy):
+**Đo trên Render free ngày 06/12/2026** (server đã thức, 1 lượt mỗi người dùng, nghỉ 60 s giữa các mức, mọi lượt
+đi từ cùng một máy):
+
+| Người dùng đồng thời | Lượt | 200 | 503 | 429 | p50 (s) | p95 (s) |
+| --- | --- | --- | --- | --- | --- | --- |
+| 1 | 1 | 1 | 0 | 0 | 5,70 | 5,70 |
+| 5 | 5 | 4 | 1 | 0 | 7,77 | 8,28 |
+| 10 | 10 | 4 | 6 | 0 | 6,81 | 7,45 |
+
+- Mỗi lượt quét mất khoảng 6–8 s, chậm hơn local khoảng 3 lần. Mẫu nhỏ (16 lượt), chỉ nên coi là số tham khảo.
+- Tối đa 4 lượt được phục vụ cùng lúc, phần còn lại nhận 503 ngay, giống kết quả local. Không có lượt nào lỗi
+  hay hết thời gian chờ; server không khởi động lại trong lúc đo.
+- Không đo được RAM từ bên ngoài: xem ở Render → service → *Metrics*.
+- Kết luận cấu hình: giữ 4 slot trên gói free; ba đề xuất ở trên không đổi.
+
+Đo lại (chạy ngoài giờ dùng, không dùng `--fake-ips`; sau khi B-02 được deploy, một máy bị 429 sau 15 lượt):
 
 ```bash
 python tests/load_predict.py --base https://scamshield-ai-be.onrender.com --users 1 5 10 --requests 1 --pause 60

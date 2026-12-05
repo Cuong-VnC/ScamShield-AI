@@ -8,6 +8,7 @@ với RENDER=true; Render thật từ chối header này (Cloudflare trả 403).
 """
 import argparse
 import json
+import sys
 import time
 import urllib.error
 import urllib.request
@@ -50,6 +51,7 @@ def main():
     parser.add_argument("--pause", type=float, default=10, help="nghỉ giữa các mức tải (giây)")
     parser.add_argument("--fake-ips", action="store_true")
     args = parser.parse_args()
+    sys.stdout.reconfigure(encoding="utf-8")  # console Windows (cp125x) không in được tiếng Việt
 
     print("| Người dùng | Lượt | 200 | 503 | 429 | Khác | p50 200 (s) | p95 200 (s) | Max 200 (s) |")
     print("|---|---|---|---|---|---|---|---|---|")
