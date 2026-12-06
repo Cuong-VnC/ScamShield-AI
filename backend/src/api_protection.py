@@ -50,55 +50,20 @@ def analysis_slot():
         _slots.release()
 
 
-# Web chính thức; ghi đè bằng biến ALLOWED_ORIGINS (danh sách cách nhau bởi dấu phẩy).
-DEFAULT_ORIGINS = "https://gaost25uytingiare.vercel.app"
-# Chạy giao diện trên máy (cổng bất kỳ) luôn được phép.
-LOCAL_ORIGIN_REGEX = r"http://(localhost|127\.0\.0\.1)(:\d{1,5})?"
-
-
-def cors_options():
-    raw = os.getenv("ALLOWED_ORIGINS") or DEFAULT_ORIGINS
-    return {
-        "allow_origins": [item.strip().rstrip("/") for item in raw.split(",") if item.strip()],
-        "allow_origin_regex": LOCAL_ORIGIN_REGEX,
-        "allow_methods": ["GET", "POST"],
-        "allow_headers": ["Content-Type"],
-    }
-
-
-def _render_client(scope):
-    """Client IP on Render, taken from the header that Cloudflare sets.
-
-    X-Forwarded-For is not used: Render appends to whatever the client sent, so its
-    first entry can be forged. A missing, repeated, non-public or invalid
-    CF-Connecting-IP falls back to the shared bucket.
-    """
-    values = [value for name, value in scope.get("headers", ()) if name == b"cf-connecting-ip"]
-    if len(values) != 1:
-        return None
-    try:
-        addr = ipaddress.ip_address(values[0].decode("ascii").strip())
-    except (UnicodeDecodeError, ValueError):
-        return None
-    return addr if addr.is_global else None
-
-
-def _peer_client(scope):
+def _client_key(scope):
     trusted = os.getenv("FORWARDED_ALLOW_IPS")
-    # Uvicorn 0.24 may already have replaced scope["client"] when trust is "*",
-    # which makes it client-controlled; use a shared bucket in that case.
-    if "*" in (item.strip() for item in (trusted or "").split(",")):
+    # Uvicorn 0.24 may already have replaced scope["client"] when trust is "*".
+    # Render Python sets this wildcard by default; use a shared bucket in that case.
+    if "*" in (item.strip() for item in (trusted or "").split(",")) or (
+        os.getenv("RENDER") == "true" and not trusted
+    ):
         return None
     peer = scope.get("client")
     try:
-        return ipaddress.ip_address(peer[0]) if peer else None
+        addr = ipaddress.ip_address(peer[0]) if peer else None
     except ValueError:
         return None
-
-
-def _client_key(scope):
-    addr = _render_client(scope) if os.getenv("RENDER") == "true" else _peer_client(scope)
-    if addr is None:
+    if addr is None or (os.getenv("RENDER") == "true" and not addr.is_global):
         return None
     if addr.version == 6:
         if addr.ipv4_mapped:
