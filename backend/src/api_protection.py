@@ -98,16 +98,17 @@ class RateLimiter:
 
 
 class RequestProtection:
-    def __init__(self, app):
+    def __init__(self, app, *, protected_prefixes=()):
         self.app = app
         self.limiter = RateLimiter()
+        self.protected_prefixes = tuple(protected_prefixes)
 
     async def __call__(self, scope, receive, send):
         if scope["type"] != "http":
             await self.app(scope, receive, send)
             return
         method, path = scope["method"], scope["path"]
-        guarded = (method, path) in {("POST", "/predict"), ("GET", "/domain-info")}
+        guarded = path.startswith(self.protected_prefixes) or (method, path) in {("POST", "/predict"), ("GET", "/domain-info")}
         rid = uuid4().hex
         token = request_id.set(rid)
         status = None
