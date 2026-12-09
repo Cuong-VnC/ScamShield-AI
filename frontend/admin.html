@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Quản lý báo cáo – ScamShield-AI</title>
+  <meta name="description" content="Trang prototype quản lý và duyệt báo cáo đáng ngờ của ScamShield-AI.">
+  <meta name="theme-color" content="#0b1533">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M16 2 4 7v8c0 7.5 5.1 13.4 12 15 6.9-1.6 12-7.5 12-15V7L16 2z' fill='%231e40af'/%3E%3Ccircle cx='16' cy='15' r='3' fill='%23fff'/%3E%3C/svg%3E">
+  <script>document.documentElement.classList.add("js");try{var l=localStorage.getItem("scamshield_language");if(l==="en"||l==="vi")document.documentElement.lang=l}catch(e){}</script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body data-page="admin" data-title-key="pageTitleAdmin" data-meta-key="metaAdmin">
+  <header id="site-header"></header>
+
+  <main id="main" tabindex="-1">
+    <section class="admin-login-section" id="adminLogin" aria-labelledby="adminLoginTitle">
+      <div class="container">
+        <div class="admin-login-card">
+          <span class="admin-login-icon" data-icon="lock" aria-hidden="true"></span>
+          <p class="admin-eyebrow" data-i18n="adminEyebrow">Khu vực quản trị · Prototype</p>
+          <h1 id="adminLoginTitle" data-i18n="adminLoginTitle">Đăng nhập quản trị</h1>
+          <p class="admin-login-lead" data-i18n="adminLoginLead">Đăng nhập để mở trang duyệt báo cáo.</p>
+          <p class="admin-login-demo" data-i18n="adminLoginDemo">Tài khoản demo: admin · Mật khẩu: demo123. Chỉ dùng để thử giao diện.</p>
+          <form id="adminLoginForm" class="admin-login-form">
+            <div>
+              <label for="adminUsername" data-i18n="adminUsername">Tên đăng nhập</label>
+              <input id="adminUsername" name="username" type="text" autocomplete="username" required>
+            </div>
+            <div>
+              <label for="adminPassword" data-i18n="adminPassword">Mật khẩu</label>
+              <input id="adminPassword" name="password" type="password" autocomplete="current-password" required>
+            </div>
+            <p class="admin-login-error" id="adminLoginError" role="alert" hidden></p>
+            <button class="btn btn-primary btn-lg" type="submit" data-i18n="adminLoginSubmit">Đăng nhập</button>
+          </form>
+        </div>
+      </div>
+    </section>
+
+    <div id="adminDashboard" hidden>
+      <section class="page-hero" aria-labelledby="adminTitle">
+        <div class="hero-grid" aria-hidden="true"></div>
+        <div class="hero-glow" aria-hidden="true"></div>
+        <div class="container page-hero-inner">
+          <p class="admin-eyebrow" data-i18n="adminEyebrow">Khu vực quản trị · Prototype</p>
+          <h1 id="adminTitle" data-i18n="adminTitle">Quản lý báo cáo</h1>
+          <p class="hero-lead" data-i18n="adminLead">Xem thông tin, lọc báo cáo và cập nhật trạng thái duyệt.</p>
+          <a class="admin-back-link" href="index.html"><span data-icon="arrowLeft"></span><span data-i18n="adminBack">Về trang kiểm tra</span></a>
+          <button class="btn btn-ghost btn-sm admin-logout" id="adminLogout" type="button" data-i18n="adminLogout">Đăng xuất</button>
+        </div>
+      </section>
+
+      <section class="section admin-section" aria-labelledby="adminListTitle">
+        <div class="container">
+          <p class="admin-notice" role="note"><span data-icon="info"></span><span data-i18n="adminPrototypeNotice">Bản prototype: báo cáo chỉ có trong localStorage của trình duyệt này. Dữ liệu mẫu không phải báo cáo thật; thay đổi trạng thái chưa được gửi lên máy chủ.</span></p>
+          <p class="admin-error" id="adminError" role="alert" hidden></p>
+
+          <ul class="admin-stats" data-i18n-aria-label="adminReportTotals" aria-label="Tổng số báo cáo">
+            <li class="admin-stat"><span data-i18n="adminTotal">Tổng báo cáo</span><strong id="statTotal">0</strong></li>
+            <li class="admin-stat is-pending"><span data-i18n="adminPending">Chờ duyệt</span><strong id="statPending">0</strong></li>
+            <li class="admin-stat is-approved"><span data-i18n="adminApproved">Đã duyệt</span><strong id="statApproved">0</strong></li>
+            <li class="admin-stat is-rejected"><span data-i18n="adminRejected">Từ chối</span><strong id="statRejected">0</strong></li>
+          </ul>
+
+          <div class="admin-toolbar">
+            <h2 id="adminListTitle" data-i18n="adminListTitle">Danh sách báo cáo</h2>
+            <div class="admin-filters">
+              <label class="sr-only" for="reportSearch" data-i18n="adminSearchLabel">Tìm báo cáo</label>
+              <input id="reportSearch" type="search" data-i18n-placeholder="adminSearchPlaceholder" placeholder="Tìm URL, loại lừa đảo hoặc mô tả">
+              <label class="sr-only" for="statusFilter" data-i18n="adminFilterLabel">Lọc theo trạng thái</label>
+              <select id="statusFilter">
+                <option value="all" data-i18n="adminFilterAll">Tất cả trạng thái</option>
+                <option value="pending" data-i18n="statusPending">Chờ duyệt</option>
+                <option value="approved" data-i18n="statusApproved">Đã duyệt</option>
+                <option value="rejected" data-i18n="statusRejected">Từ chối</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="admin-report-list" id="adminReports" aria-live="polite"></div>
+          <p class="admin-empty" id="adminEmpty" data-i18n="adminEmpty" hidden>Không tìm thấy báo cáo phù hợp.</p>
+          <p class="sr-only" id="adminAnnounce" role="status" aria-live="polite"></p>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <footer id="site-footer"></footer>
+
+  <script src="js/dictionaries.js"></script>
+  <script src="js/url-analyzer.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/language.js"></script>
+  <script src="js/common.js"></script>
+  <script src="js/admin.js"></script>
+</body>
+</html>

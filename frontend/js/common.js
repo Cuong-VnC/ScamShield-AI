@@ -1,4 +1,4 @@
-// Phần dùng chung cho hai trang (index.html, bao-cao.html): tiện ích, header/footer, ngôn ngữ,
+// Phần dùng chung cho các trang (index.html, bao-cao.html, admin.html): tiện ích, header/footer, ngôn ngữ,
 // trạng thái model AI, nút lên đầu trang và hiệu ứng.
 // Mỗi trang khai báo <body data-page="..."> và để trống <header id="site-header"> / <footer id="site-footer">.
 // Cần nạp trước: js/api.js (AiApi) và js/language.js (Language).
@@ -19,17 +19,6 @@ const store = {
   },
 };
 const getReports = () => store.get("scamshield_reports", []);
-
-// ---------- Mạng xã hội ----------
-// Dự án CHƯA có trang mạng xã hội chính thức. Khi có, điền địa chỉ https:// thật vào `url`.
-// Mục có url rỗng/không hợp lệ chỉ hiển thị biểu tượng, không dẫn tới trang nào.
-const SOCIAL_LINKS = [
-  { id: "facebook", name: "Facebook", url: "" },
-  { id: "x", name: "X", url: "" },
-  { id: "youtube", name: "YouTube", url: "" },
-  { id: "linkedin", name: "LinkedIn", url: "" },
-  { id: "instagram", name: "Instagram", url: "" },
-];
 
 // ---------- Icon nét mảnh (24×24, nét 2, màu theo chữ) ----------
 // Trong JS: ico("link"). Trong HTML: <span data-icon="link"></span> – được điền khi trang tải.
@@ -60,6 +49,7 @@ const ICONS = {
   trash: '<path d="M4 7h16M9.5 7V4.5h5V7M6.5 7l1 13h9l1-13M10 11v5M14 11v5"/>',
   arrowUp: '<path d="M12 19V5M5.5 11.5 12 5l6.5 6.5"/>',
   arrowRight: '<path d="M5 12h14M13 6l6 6-6 6"/>',
+  arrowLeft: '<path d="M19 12H5M11 18l-6-6 6-6"/>',
   monitor: '<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/>',
   external: '<path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/>',
   clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
@@ -69,15 +59,6 @@ const ico = (name, cls = "") =>
 function fillIcons(root = document) {
   $$("[data-icon]", root).forEach((el) => { el.innerHTML = ico(el.dataset.icon); });
 }
-
-// Biểu tượng mạng xã hội (dạng khối, màu theo chữ).
-const SOCIAL_ICONS = {
-  facebook: '<path fill="currentColor" d="M13.5 21v-7.5h2.6l.4-3h-3V8.6c0-.9.3-1.5 1.6-1.5h1.6V4.4c-.3 0-1.2-.1-2.3-.1-2.3 0-3.9 1.4-3.9 4v2.2H7.9v3h2.6V21z"/>',
-  x: '<path fill="currentColor" d="M17.75 3h3.07l-6.7 7.66L22 21h-6.17l-4.83-6.32L5.47 21H2.4l7.17-8.2L2 3h6.33l4.37 5.77zm-1.08 16.18h1.7L7.4 4.73H5.58z"/>',
-  youtube: '<path fill="currentColor" d="M21.6 7.2a2.5 2.5 0 0 0-1.8-1.8C18.2 5 12 5 12 5s-6.2 0-7.8.4a2.5 2.5 0 0 0-1.8 1.8A26 26 0 0 0 2 12a26 26 0 0 0 .4 4.8 2.5 2.5 0 0 0 1.8 1.8C5.8 19 12 19 12 19s6.2 0 7.8-.4a2.5 2.5 0 0 0 1.8-1.8A26 26 0 0 0 22 12a26 26 0 0 0-.4-4.8zM10 15V9l5.2 3z"/>',
-  linkedin: '<path fill="currentColor" d="M5 3.5a2.25 2.25 0 1 1 0 4.5 2.25 2.25 0 0 1 0-4.5zM3.1 9.4h3.8V21H3.1zM9.4 9.4H13V11h.05c.5-.95 1.75-1.95 3.6-1.95 3.85 0 4.55 2.5 4.55 5.8V21h-3.8v-5.4c0-1.3 0-2.95-1.8-2.95s-2.05 1.4-2.05 2.85V21H9.4z"/>',
-  instagram: '<rect x="3.5" y="3.5" width="17" height="17" rx="5" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="4" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="17.3" cy="6.7" r="1.2" fill="currentColor"/>',
-};
 
 // Cờ Việt Nam và Vương quốc Anh (SVG nhỏ, không phụ thuộc emoji của hệ điều hành).
 const FLAGS = {
@@ -127,13 +108,6 @@ function renderLayout() {
       </div>
     </div>`;
 
-  const socials = SOCIAL_LINKS.map((s) => {
-    const valid = /^https:\/\/\S+$/i.test(s.url || "");
-    const svg = `<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false">${SOCIAL_ICONS[s.id] || ""}</svg>`;
-    return valid
-      ? `<li><a class="social" href="${esc(s.url)}" target="_blank" rel="noopener noreferrer" aria-label="${esc(s.name)}" title="${esc(s.name)}">${svg}</a></li>`
-      : `<li><span class="social is-pending" role="img" data-social="${esc(s.name)}">${svg}</span></li>`;
-  }).join("");
   const home = page === "home" ? "" : "index.html";
 
   const footer = $("#site-footer");
@@ -143,19 +117,12 @@ function renderLayout() {
       <div class="f-about">
         ${brand}
         <p data-i18n="footerDesc"></p>
-        <ul class="socials" data-i18n-aria-label="footerSocial">${socials}</ul>
       </div>
       <nav class="f-col" aria-labelledby="fTools">
         <h2 class="f-title" id="fTools" data-i18n="footerTools"></h2>
         <ul>
           <li><a href="${home}#kiem-tra" data-i18n="footerScan"></a></li>
           <li><a href="bao-cao.html" data-i18n="footerReport"></a></li>
-        </ul>
-      </nav>
-      <nav class="f-col" aria-labelledby="fInfo">
-        <h2 class="f-title" id="fInfo" data-i18n="footerInfo"></h2>
-        <ul>
-          <li><a href="${home}#yeu-to" data-i18n="footerExam"></a></li>
         </ul>
       </nav>
       <div class="f-col f-notes">
@@ -178,15 +145,6 @@ function renderLayout() {
 }
 renderLayout();
 fillIcons();
-
-// Tooltip "chưa có trang chính thức" cho biểu tượng mạng xã hội chưa có địa chỉ.
-function updateSocialLabels() {
-  $$(".social.is-pending").forEach((el) => {
-    const label = Language.t("socialSoon", { name: el.dataset.social });
-    el.setAttribute("aria-label", label);
-    el.title = label;
-  });
-}
 
 // Thông báo ngắn cho trình đọc màn hình.
 function announce(text) {
@@ -345,7 +303,6 @@ Language.onChange(() => {
   $("#srAnnounce").textContent = "";
   LangMenu.render();
   AiStatus.render();
-  updateSocialLabels();
 });
 Language.apply();
 initReveal();
