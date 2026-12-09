@@ -1,9 +1,8 @@
 """Đọc biến môi trường cho backend ScamShield-AI.
 
 - Local: biến lấy từ file `.env` ở thư mục gốc repo (mẫu: `.env.example`).
-  `load_dotenv()` tìm `.env` từ thư mục chứa file này đi ngược lên các thư mục
-  cha, nên chạy từ thư mục nào cũng được. Biến đã có sẵn trong môi trường
-  (ví dụ trên Render) KHÔNG bị `.env` ghi đè.
+  Chỉ nạp `.env` tại thư mục gốc của cây tích hợp.
+  Biến đã có sẵn trong môi trường (ví dụ trên Render) được ưu tiên.
 - Render: khai báo trong Dashboard > Environment, không cần file `.env`.
 
 Tên biến Supabase chuẩn là `SUPABASE_URL` / `SUPABASE_KEY`. Tên cũ
@@ -14,10 +13,11 @@ hiện có không bị ảnh hưởng.
 import base64
 import json
 import os
+from pathlib import Path
 
 from dotenv import load_dotenv
 
-load_dotenv()
+load_dotenv(dotenv_path=Path(__file__).resolve().parents[2] / ".env")
 
 # (tên chuẩn, tên cũ vẫn được chấp nhận)
 SUPABASE_URL_VARS = ("SUPABASE_URL", "EXPO_PUBLIC_SUPABASE_URL")

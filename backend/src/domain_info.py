@@ -21,7 +21,7 @@ import requests
 import tldextract
 import whois
 
-from network_safety import (
+from backend.src.network_safety import (
     UnsafeTarget, WEB_PORTS, connect_public, ip_literal, is_public_ip,
     open_web_response, parse_web_target, public_addresses, remaining, resolve_addresses,
 )

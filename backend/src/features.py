@@ -24,7 +24,7 @@ import json
 import math
 import unicodedata
 
-from domain_info import extract_domain_parts
+from backend.src.domain_info import extract_domain_parts
 
 try:
     import Levenshtein
