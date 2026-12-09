@@ -88,27 +88,20 @@ const AiApi = (() => {
       ? VERDICT_LEVELS.get(data.status) : undefined;
   }
 
-  // Cache theo URL chính xác, vì path và query có thể phân biệt hoa/thường.
-  const cache = new Map();
   function predict(url) {
-    const key = url.trim();
-    if (!cache.has(key)) {
-      const p = fetchJson("/predict", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ url: key }),
-      }, PREDICT_TIMEOUT).then((data) => {
-        if (!verdictLevel(data)) throw apiError("invalid", "Dữ liệu dự đoán không hợp lệ.");
-        return data;
-      });
-      cache.set(key, p);
-      p.catch(() => cache.delete(key)); // lỗi thì lần sau thử lại
-    }
-    return cache.get(key);
+    return fetchJson("/predict", {
+      method: "POST",
+      cache: "no-store",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ url: url.trim() }),
+    }, PREDICT_TIMEOUT).then((data) => {
+      if (!verdictLevel(data)) throw apiError("invalid", "Dữ liệu dự đoán không hợp lệ.");
+      return data;
+    });
   }
 
   function stats() {
-    return fetchJson("/stats", {}, STATS_TIMEOUT);
+    return fetchJson("/stats", { cache: "no-store" }, STATS_TIMEOUT);
   }
 
   return { BASE, health, predict, stats, verdictLevel };
