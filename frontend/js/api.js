@@ -104,5 +104,17 @@ const AiApi = (() => {
     return fetchJson("/stats", { cache: "no-store" }, STATS_TIMEOUT);
   }
 
-  return { BASE, health, predict, stats, verdictLevel };
+  function report(url, reason) {
+    return fetchJson("/api/reports", {
+      method: "POST", cache: "no-store", credentials: "omit", redirect: "error",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ url, reason }),
+    }, 25000).then(data => {
+      if (typeof data.id !== "string" || data.status !== "pending" || typeof data.created_at !== "string")
+        throw apiError("invalid", "Phản hồi gửi báo cáo không hợp lệ.");
+      return data;
+    });
+  }
+
+  return { BASE, health, predict, stats, report, verdictLevel };
 })();
