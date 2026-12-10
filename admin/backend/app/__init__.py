@@ -1,1 +1,0 @@
-"""ScamShield Admin backend."""
