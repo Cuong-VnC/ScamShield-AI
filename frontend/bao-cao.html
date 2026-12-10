@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Báo cáo đường link đáng ngờ – ScamShield-AI</title>
-  <meta name="description" content="Lưu và xem lại báo cáo cá nhân trên trình duyệt này.">
+  <meta name="description" content="Gửi báo cáo đường link đáng ngờ tới quản trị viên.">
   <meta name="theme-color" content="#0b1533">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M16 2 4 7v8c0 7.5 5.1 13.4 12 15 6.9-1.6 12-7.5 12-15V7L16 2z' fill='%231e40af'/%3E%3Ccircle cx='16' cy='15' r='3' fill='%23fff'/%3E%3C/svg%3E">
   <script>document.documentElement.classList.add("js");try{var l=localStorage.getItem("scamshield_language");if(l==="en"||l==="vi")document.documentElement.lang=l}catch(e){}</script>
@@ -26,7 +26,7 @@
       </div>
       <div class="container page-hero-inner">
         <h1 id="reportTitle" data-i18n="reportTitle">Báo cáo đường link đáng ngờ</h1>
-        <p class="hero-lead" data-i18n="reportLead">Lưu đường link đáng ngờ và ghi chú của bạn ngay trên trình duyệt này.</p>
+        <p class="hero-lead" data-i18n="reportLead">Gửi đường link đáng ngờ tới quản trị viên để kiểm tra và xử lý.</p>
       </div>
     </section>
 
@@ -70,14 +70,15 @@
           </div>
 
           <div class="rc-actions">
-            <button class="btn btn-report btn-lg" type="submit"><span data-icon="flag"></span><span data-i18n="rfSubmit">Lưu báo cáo</span></button>
+            <button class="btn btn-report btn-lg" type="submit"><span data-icon="flag"></span><span data-i18n="rfSubmit">Gửi báo cáo</span></button>
           </div>
 
-          <p class="form-fail" id="reportFail" role="alert" hidden><span data-icon="alert"></span><span data-i18n="rfSaveFail">Không lưu được báo cáo – trình duyệt đang chặn bộ nhớ cục bộ (localStorage).</span></p>
+          <p class="form-fail" id="reportFail" role="alert" hidden><span data-icon="alert"></span><span>Không lưu được báo cáo – trình duyệt đang chặn bộ nhớ cục bộ (localStorage).</span></p>
           <div class="form-success" id="reportSuccess" role="status" tabindex="-1" hidden>
             <span class="fs-icon" data-icon="shieldCheck"></span>
             <div>
-              <h3 data-i18n="rfSuccessTitle">Đã lưu báo cáo trên trình duyệt này</h3>
+              <h3 data-i18n="rfSuccessTitle">Đã gửi báo cáo tới quản trị viên</h3>
+              <p id="reportReceipt" class="mono"></p>
               <p data-i18n="rfSuccessBody">Bạn có thể xem lại báo cáo trên trình duyệt này. Khi quét lại cùng URL, báo cáo xuất hiện dưới dạng thông tin tham khảo.</p>
               <a id="reportSuccessScan" href="index.html"><span data-i18n="rfSuccessScan">Quét lại đường link vừa báo cáo</span> <span data-icon="arrowRight"></span></a>
             </div>
@@ -89,7 +90,7 @@
           <ul class="aside-list">
             <li>
               <span class="card-icon" data-icon="monitor"></span>
-              <div><h3 data-i18n="aside1Title">Lưu ngay trên trình duyệt</h3><p data-i18n="aside1Desc">Báo cáo được lưu cục bộ trên thiết bị này và không gửi lên máy chủ nào.</p></div>
+              <div><h3 data-i18n="aside1Title">Lưu ngay trên trình duyệt</h3><p data-i18n="aside1Desc">Báo cáo được gửi tới quản trị viên; biên nhận được lưu thêm trên trình duyệt.</p></div>
             </li>
             <li>
               <span class="card-icon" data-icon="shieldCheck"></span>

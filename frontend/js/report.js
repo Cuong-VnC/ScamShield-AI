@@ -1,4 +1,4 @@
-// Lưu và hiển thị báo cáo cá nhân trong trình duyệt.
+// Send reports to the server; keep a local receipt for the person submitting.
 
 (() => {
   const REPORTS_KEY = "scamshield_reports";
@@ -8,6 +8,7 @@
   const descEl = form.elements.desc;
   const commitEl = form.elements.commit;
   const success = $("#reportSuccess");
+  let submitting = false, failureKey = null, lastReceiptId = null;
   const failMsg = $("#reportFail");
 
   const PHISHING = "Website giả mạo / đánh cắp đăng nhập";
@@ -46,7 +47,9 @@
           typeof report.category === "string" ? categoryLabel(report.category) : "",
           typeof report.desc === "string" ? report.desc : "",
         ].filter(Boolean).join(" · ");
-        item.append(target, text);
+        const receipt=document.createElement("p");
+        receipt.textContent=typeof report.server_id==='string'?Language.t('rfSavedOnServer',{id:report.server_id}):Language.t('rfLocalOnly');
+        item.append(target, text, receipt);
         list.append(item);
       }
     }
@@ -63,7 +66,11 @@
   // ---------- Kiểm tra dữ liệu ----------
   const FIELDS = {
     subject: { el: urlEl, check: checkSubject },
-    desc: { el: descEl, check: () => (!descEl.value.trim() ? "errDescEmpty" : null) },
+    desc: { el: descEl, check: () => {
+      const desc=descEl.value.trim();
+      if (!desc) return "errDescEmpty";
+      return (catEl.value+"\n"+desc).length>2000 || (catEl.value+"\n"+desc).length<5 ? "errDescLength" : null;
+    } },
     commit: { el: commitEl, check: () => (commitEl.checked ? null : "errCommit") },
   };
   const errors = {};
@@ -87,28 +94,45 @@
     if (el.type !== "checkbox") el.addEventListener("blur", () => { if (el.value.trim()) validate(name); });
   });
 
-  form.addEventListener("submit", (e) => {
+  function showFailure(key) {
+    failureKey=key;failMsg.hidden=!key;
+    $("span:last-child",failMsg).textContent=key?Language.t(key):"";
+  }
+  form.addEventListener("submit", async (e) => {
     e.preventDefault();
-    failMsg.hidden = true;
-    const names = Object.keys(FIELDS);
-    names.forEach(validate);
-    const firstBad = names.find((n) => errors[n]);
-    if (firstBad) { FIELDS[firstBad].el.focus(); return; }
-
-    const target = urlEl.value.trim();
-    const report = { type: "url", target, category: catEl.value, desc: descEl.value.trim(), at: Date.now() };
-    const prev = getReports();
-    if (!store.set(REPORTS_KEY, [...(Array.isArray(prev) ? prev : []), report])) {
-      failMsg.hidden = false;
-      return;
+    if(submitting)return;
+    showFailure(null);success.hidden=true;
+    const names=Object.keys(FIELDS);names.forEach(validate);
+    const firstBad=names.find(name=>errors[name]);
+    if(firstBad){FIELDS[firstBad].el.focus();return;}
+    const target=urlEl.value.trim(),category=catEl.value,desc=descEl.value.trim();
+    const url=UrlAnalyzer.parse(target).requestUrl;
+    const reason=category+"\n"+desc;
+    const button=form.querySelector('button[type="submit"]');
+    submitting=true;button.disabled=true;form.setAttribute('aria-busy','true');
+    for(const control of [urlEl,catEl,descEl,commitEl])control.disabled=true;
+    const buttonLabel=button.querySelector('[data-i18n]');
+    buttonLabel.removeAttribute('data-i18n');buttonLabel.textContent=Language.t('rfSending');
+    try {
+      const receipt=await AiApi.report(url,reason);
+      const report={type:"url",target,category,desc,at:Date.now(),server_id:receipt.id,status:receipt.status,created_at:receipt.created_at};
+      const prev=getReports();
+      const locallySaved=store.set(REPORTS_KEY,[...(Array.isArray(prev)?prev:[]),report]);
+      form.reset();renderCategories();renderSavedReports();
+      $("#savedReports").open=locallySaved;
+      $("#reportSuccessScan").href=`index.html?scan=${encodeURIComponent(target)}`;
+      success.hidden=false;success.focus();
+      lastReceiptId=receipt.id;
+      $("#reportReceipt").textContent=Language.t('rfReceipt',{id:lastReceiptId});
+      if(!locallySaved)showFailure('rfLocalCopyFail');
+    } catch(error) {
+      showFailure(error.backendCode==='RATE_LIMITED'||error.status===429?'rfRateLimited':
+        error.status===400||error.status===422?'rfInvalidRequest':'rfSendFail');
+    } finally {
+      submitting=false;button.disabled=false;form.removeAttribute('aria-busy');
+      for(const control of [urlEl,catEl,descEl,commitEl])control.disabled=false;
+      buttonLabel.setAttribute('data-i18n','rfSubmit');buttonLabel.textContent=Language.t('rfSubmit');
     }
-    form.reset();
-    renderCategories();
-    renderSavedReports();
-    $("#savedReports").open = true;
-    $("#reportSuccessScan").href = `index.html?scan=${encodeURIComponent(target)}`;
-    success.hidden = false;
-    success.focus();
   });
 
   // Điền sẵn khi chuyển từ trang quét: bao-cao.html?kind=url&subject=...
@@ -119,6 +143,9 @@
   Language.onChange(() => {
     renderCategories();
     renderSavedReports();
+    if(failureKey)showFailure(failureKey);
+    if(lastReceiptId)$("#reportReceipt").textContent=Language.t('rfReceipt',{id:lastReceiptId});
+    if(submitting)form.querySelector('button[type=submit] span:last-child').textContent=Language.t('rfSending');
     Object.keys(FIELDS).forEach((n) => { if (errors[n]) setError(n, errors[n]); });
   });
   renderCategories();
