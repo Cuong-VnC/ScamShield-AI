@@ -146,8 +146,16 @@
 
   const statFields = $$("[data-stat]");
   const statsStatus = $("#stats-status");
+  const STATS_REFRESH_MS = 30000;
+  const STATS_MAX_RETRY_MS = 120000;
   let statsData = null;
   let statsLoading = true;
+  let statsTimer;
+  let statsInFlight = false;
+  let statsVisibility = 0;
+  let statsStartedAt = -Infinity;
+  let statsRetryDelay = 0;
+  let statsRetryAt = 0;
 
   function renderStats() {
     const locale = Language.locale();
@@ -175,16 +183,58 @@
       : Language.t(present ? "statsPartial" : "statsUnavailable");
   }
 
-  async function loadStats() {
-    try {
-      statsData = await AiApi.stats();
-    } catch {
-      statsData = null;
-    } finally {
-      statsLoading = false;
-      renderStats();
-    }
+  function validStats(data) {
+    if (!data) return false;
+    const { phishing_urls, legitimate_urls, total_urls, malicious_ratio_percent, status } = data;
+    if (![phishing_urls, legitimate_urls, total_urls].every(value => Number.isSafeInteger(value) && value >= 0)
+        || phishing_urls + legitimate_urls !== total_urls) return false;
+    if (total_urls === 0) return status === "partial" && malicious_ratio_percent === null;
+    return status === "available" && Number.isFinite(malicious_ratio_percent)
+      && malicious_ratio_percent >= 0 && malicious_ratio_percent <= 100;
   }
+
+  async function loadStats() {
+    clearTimeout(statsTimer);
+    if (document.hidden || statsInFlight) return;
+
+    const now = performance.now();
+    if (now < statsRetryAt) {
+      statsTimer = setTimeout(loadStats, statsRetryAt - now);
+      return;
+    }
+    statsStartedAt = now;
+    statsInFlight = true;
+    const visibility = statsVisibility;
+    const data = await AiApi.stats().catch(() => null);
+    statsInFlight = false;
+
+    // Drop a response from before the tab was hidden. Reuse the same request
+    // slot when the tab returns, even if the earlier request is still settling.
+    if (document.hidden) return;
+    if (visibility !== statsVisibility) {
+      loadStats();
+      return;
+    }
+
+    statsData = validStats(data) ? data : null;
+    statsLoading = false;
+    renderStats();
+    statsRetryDelay = statsData ? 0 : Math.min(STATS_MAX_RETRY_MS, 2 * statsRetryDelay || STATS_REFRESH_MS);
+    statsRetryAt = statsRetryDelay ? performance.now() + statsRetryDelay : 0;
+    statsTimer = setTimeout(loadStats, statsRetryDelay || STATS_REFRESH_MS);
+  }
+
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden) {
+      statsVisibility++;
+      clearTimeout(statsTimer);
+    } else {
+      loadStats();
+    }
+  });
+  window.addEventListener("focus", () => {
+    if (performance.now() - statsStartedAt >= 1000) loadStats();
+  });
 
   // Đổi ngôn ngữ: vẽ lại kết quả, số liệu, lịch sử và nhãn nút.
   Language.onChange(() => {
