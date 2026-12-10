@@ -111,11 +111,11 @@ function renderDomainInfo(info) {
       [L("diAge"), Number.isFinite(whois.age_days) ? Language.t("diDays", { n: fmt(whois.age_days) }) : NF],
       [L("diNs"), list(whois.name_servers)],
     ]],
-    [L("diTls"), [
-      [L("diValid"), !tls.checked ? NF : tls.valid === true ? L("diValidYes") : tls.valid === false ? L("diValidNo") : NF],
-      [L("diIssuer"), val(tls.issuer)], [L("diTlsExpires"), date(tls.expires)],
-      [L("diValidity"), Number.isFinite(tls.days_left) ? (tls.days_left >= 0 ? Language.t("diDaysLeft", { n: tls.days_left }) : Language.t("diExpiredAgo", { n: -tls.days_left })) : NF],
-      [L("diVersion"), val(tls.tls_version)],
+      [L("diTls"), [
+      [L("diValid"), !tls.checked ? NF : tls.valid === true
+        ? L("diValidYes")
+        : tls.valid === false ? L("diValidNo") : NF],
+      [L("diTlsExpires"), date(tls.expires)],
     ]],
     ["HTTP", [
       [L("diReachable"), http.reachable === true ? L("diYes") : http.reachable === false ? Language.t("diUnreachable", { error: Language.probeError(http.error) }) : NF],
