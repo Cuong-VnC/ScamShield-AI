@@ -1,4 +1,4 @@
-"""Canonical exact-URL rules, separate from the legacy training tables."""
+"""Canonical HTTP(S) URL validation for public Client reports."""
 from urllib.parse import urlsplit, urlunsplit
 import ipaddress
 import re
@@ -40,19 +40,3 @@ def canonical_url(value):
         return result
     except (ValueError, UnicodeError):
         raise ApiError(400, "URL must be a valid HTTP or HTTPS address", "INVALID_URL") from None
-
-
-def lookup_admin_rule(raw_url, store):
-    rules, _ = store.rows("scamshield_url_rules", filters={
-        "url": "eq." + canonical_url(raw_url), "is_active": "eq.true"}, limit=1)
-    if not rules:
-        return None
-    blocked = rules[0]["verdict"] == "blacklist"
-    return {
-        "url": raw_url, "status": "Phishing" if blocked else "Safe",
-        "probability": 1.0 if blocked else 0.0,
-        "risk_level": "High" if blocked else "Low",
-        "technical_report": {"rule_reason": rules[0]["reason"]},
-        "source": "admin_blacklist" if blocked else "admin_whitelist",
-        "domain_info": None, "domain_status": "unknown", "warning": None,
-    }
