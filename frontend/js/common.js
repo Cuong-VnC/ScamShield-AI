@@ -93,9 +93,11 @@ function renderLayout() {
           <span class="ai-dot" aria-hidden="true"></span>
           <span class="ai-label" id="aiStatusLabel"></span>
         </span>
+      ${page === "admin" ? "" : `
         <a href="bao-cao.html" class="btn btn-report btn-sm"${page === "report" ? ' aria-current="page"' : ""}>
           ${ico("flag")}<span class="report-label" data-i18n="navReport"></span>
-        </a>
+       </a>
+     `}
         <div class="lang-menu" id="langMenu">
           <button type="button" class="lang-toggle" id="langToggle" aria-haspopup="menu" aria-expanded="false" aria-controls="langList">
             <span class="lang-current" id="langCurrent"></span>
@@ -122,7 +124,9 @@ function renderLayout() {
         <h2 class="f-title" id="fTools" data-i18n="footerTools"></h2>
         <ul>
           <li><a href="${home}#kiem-tra" data-i18n="footerScan"></a></li>
+          ${page === "admin" ? "" : `
           <li><a href="bao-cao.html" data-i18n="footerReport"></a></li>
+       `}
         </ul>
       </nav>
       <div class="f-col f-notes">

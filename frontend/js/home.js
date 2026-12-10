@@ -136,7 +136,38 @@
   box.addEventListener("click", (e) => {
     if (e.target.closest('[data-action="retry-ai"]') && lastScan && !busy) runCheck(lastScan.value);
   });
+  box.addEventListener("click", async (event) => {
+  const button = event.target.closest('[data-action="load-domain"]');
+  if (!button || busy || !lastScan || lastScan.r.domainLoading) return;
 
+  const scan = lastScan;
+  const url = scan.r.parsed?.requestUrl;
+  if (!url) return;
+
+  scan.r.domainLoading = true;
+  scan.r.domainFailed = false;
+  renderScanResult(box, scan.r, scan.value);
+
+  try {
+    const data = await AiApi.domainInfo(url);
+    if (!data?.domain_info?.host) throw new Error("Missing domain info");
+    scan.r.ai.domain_info = data.domain_info;
+  } catch {
+    scan.r.domainFailed = true;
+  } finally {
+    scan.r.domainLoading = false;
+    if (lastScan === scan) {
+      renderScanResult(box, scan.r, scan.value);
+      const summary = box.querySelector("details.di > summary");
+      if (summary) {
+        summary.parentElement.open = true;
+        summary.focus();
+      } else {
+        box.querySelector('[data-action="load-domain"]')?.focus();
+      }
+    }
+  }
+});
   // Nút CTA "Quét một đường link ngay": cuộn lên ô quét và đặt con trỏ vào đó.
   $$("[data-focus-scan]").forEach((a) => a.addEventListener("click", (e) => {
     e.preventDefault();

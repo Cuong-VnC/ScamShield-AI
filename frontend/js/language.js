@@ -55,6 +55,7 @@ const Language = (() => {
       statsLoading: "Đang lấy số liệu thống kê…",
       statsPartial: "Một số chỉ số chưa có dữ liệu.",
       statsUnavailable: "Chưa lấy được số liệu thống kê.",
+      downloadExtension: "Tải tiện ích Chrome",
 
       // Thông báo cho trình đọc màn hình
       announcePending: "Đang chờ kết quả từ máy chủ.",
@@ -205,6 +206,9 @@ const Language = (() => {
 
       // ---------- Thông tin tên miền ----------
       diSummary: "Thông tin tên miền chi tiết",
+      diLoad: "Xem chi tiết tên miền",
+      diLoading: "Đang tải thông tin tên miền…",
+      diLoadFailed: "Chưa tải được thông tin tên miền. Hãy thử lại.",
       diOverview: "Tổng quan",
       diTls: "Chứng chỉ TLS",
       diDomain: "Tên miền",
@@ -386,6 +390,7 @@ const Language = (() => {
       statsLoading: "Loading statistics…",
       statsPartial: "Some metrics are unavailable.",
       statsUnavailable: "Statistics are currently unavailable.",
+      downloadExtension: "Download Chrome extension",
 
       announcePending: "Waiting for the server’s result.",
       announceDone: "Scan result: {verdict}",
@@ -533,6 +538,9 @@ const Language = (() => {
 
       // ---------- Domain information ----------
       diSummary: "Detailed domain information",
+      diLoad: "View domain information",
+      diLoading: "Loading domain information…",
+      diLoadFailed: "Cannot load domain information. Please try again.",
       diOverview: "Overview",
       diTls: "TLS certificate",
       diDomain: "Domain",

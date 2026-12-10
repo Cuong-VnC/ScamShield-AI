@@ -173,7 +173,15 @@ function renderScanResult(box, r, value) {
     ${r.parsed ? renderUrlParts(r.parsed) : ""}
     ${scoreBlock}
     ${r.parsed ? renderSignals(r) : `<ul class="r-list"><li>${T("invalidReason")}</li></ul>`}
-    ${r.ai ? renderDomainInfo(r.ai.domain_info) : ""}
+    ${renderDomainInfo(r.ai?.domain_info) || (
+  r.aiState === "ok" && r.parsed?.requestUrl ? `
+    <button class="btn btn-ghost btn-sm" type="button"
+      data-action="load-domain" ${r.domainLoading ? "disabled" : ""}>
+      ${T(r.domainLoading ? "diLoading" : "diLoad")}
+    </button>
+    ${r.domainFailed ? `<p role="status">${T("diLoadFailed")}</p>` : ""}
+  ` : ""
+)}
     ${reportHref && level !== "danger" ? `<p class="r-report">${T("reportPrompt")} <a href="${esc(reportHref)}">${T("reportLink")} ${ico("arrowRight")}</a></p>` : ""}`;
   if (wasOpen) box.querySelector("details.di")?.setAttribute("open", "");
   box.setAttribute("aria-labelledby", "resultTitle");

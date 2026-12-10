@@ -203,10 +203,12 @@ async function refresh() {
 document.addEventListener("DOMContentLoaded", async () => {
     const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
     currentTab = tab || null;
-    if (currentTab && currentTab.url) {
-        $("detailsLink").href = SITE_URL + "/?url=" + encodeURIComponent(currentTab.url);
+        if (currentTab && currentTab.url) {
+        const detailUrl = new URL(SITE_URL);
+        detailUrl.searchParams.set("scan", currentTab.url);
+        $("detailsLink").href = detailUrl.href;
     } else {
-        $("detailsLink").href = SITE_URL + "/";
+        $("detailsLink").href = SITE_URL;
     }
     // Nếu background chưa có trạng thái cho tab này (vd. vừa cài extension),
     // yêu cầu kiểm tra ngay thay vì đứng im.

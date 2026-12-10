@@ -731,3 +731,23 @@ span[data-icon] { display: inline-flex; align-items: center; justify-content: ce
   .js .reveal { opacity: 1; transform: none; }
   .radar .sweep, .radar .blip { display: none; }
 }
+.extension-download {
+  margin-top: 14px;
+}
+
+.stat,
+.info-card,
+.result,
+.history-card,
+.report-card,
+.report-aside,
+.admin-login-card,
+.admin-report,
+.admin-stat {
+  border-radius: 16px;
+}
+
+.di,
+.di summary {
+  border-radius: 12px;
+}
