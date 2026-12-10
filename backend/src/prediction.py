@@ -9,6 +9,7 @@ from fastapi import APIRouter, Depends, Request
 from pydantic import BaseModel
 
 from backend.shared.supabase_store import SupabaseStore, get_store
+from backend.shared.url_rules import canonical_url, lookup_admin_rule
 from backend.src.api_protection import ApiError, analysis_slot, log_failure
 from backend.src.dataset_store import Dataset, lookup_url
 from backend.src.domain_info import get_domain_info, resolve_dns
@@ -123,51 +124,69 @@ def domain_info(url: str = ""):
         return {"url": target.input_url, "domain_info": get_domain_info(target.url, dns_result=dns_result)}
 
 
+def _analyze_client_target(target: Target, request: Request, store: SupabaseStore) -> dict:
+    dataset = lookup_url(store, target.lookup_urls)
+    if dataset is not None:
+        return _dataset_verdict(target.input_url, dataset)
+
+    dns_result = resolve_dns(target.host)
+    _require_public_target(target.host, dns_result)
+    info = get_domain_info(target.url, dns_result=dns_result)
+    if dns_result[0] == "nxdomain":
+        age = info.get("whois", {}).get("age_days")
+        return {
+            "url": target.input_url, "status": "DomainNotFound", "probability": None, "risk_level": "Unknown",
+            "technical_report": _technical_report(age=age if age is not None else "N/A", dns="No DNS record",
+                                                  impersonation="Unknown"),
+            "domain_info": info, "domain_status": "nonexistent", "warning": None,
+            "message": (f"Tên miền {info.get('domain') or target.host} không tồn tại "
+                        "(DNS không phân giải được) — không thể truy cập."),
+            "source": "domain_check",
+        }
+
+    reputation = check_urlhaus(target.url) or check_google_safe_browsing(target.url)
+    if reputation is not None:
+        return _with_domain_info({"url": target.input_url, **reputation}, info)
+
+    pipeline = request.app.state.pipeline
+    if pipeline is None:
+        raise ApiError(503, "Models not loaded", "MODEL_NOT_READY")
+    try:
+        status, prob, nn_prob, source = pipeline.predict(target.url)
+        technical_report = _technical_report()
+        if source == "ai_analysis":
+            insights = get_advanced_insights(target.url, info)
+            technical_report = _technical_report(
+                age=insights.get("domain_age_days", "N/A"), dns=insights.get("dns_status", "Unknown"),
+                impersonation=insights.get("impersonation_risk", "Low"), shortened=insights.get("is_shortened", False),
+            )
+            technical_report["nn_probability"] = round(nn_prob, 4)
+        risk = "High" if prob >= 0.7 else "Medium" if prob >= 0.4 else "Low"
+        return _with_domain_info({
+            "url": target.input_url, "status": status, "probability": round(prob, 4),
+            "risk_level": risk, "technical_report": technical_report, "source": source,
+        }, info)
+    except Exception as exc:
+        log_failure("prediction_failed", exc, level=logging.ERROR)
+        raise ApiError(500, "Internal server error", "INTERNAL_ERROR") from None
+
+
 @router.post("/predict")
 def predict(body: URLRequest, request: Request, store: SupabaseStore = Depends(get_store)):
     with analysis_slot():
         target = parse_target(body.url)
-        dataset = lookup_url(store, target.lookup_urls)
-        if dataset is not None:
-            return _dataset_verdict(target.input_url, dataset)
-
-        dns_result = resolve_dns(target.host)
-        _require_public_target(target.host, dns_result)
-        info = get_domain_info(target.url, dns_result=dns_result)
-        if dns_result[0] == "nxdomain":
-            age = info.get("whois", {}).get("age_days")
-            return {
-                "url": target.input_url, "status": "DomainNotFound", "probability": None, "risk_level": "Unknown",
-                "technical_report": _technical_report(age=age if age is not None else "N/A", dns="No DNS record",
-                                                      impersonation="Unknown"),
-                "domain_info": info, "domain_status": "nonexistent", "warning": None,
-                "message": (f"Tên miền {info.get('domain') or target.host} không tồn tại "
-                            "(DNS không phân giải được) — không thể truy cập."),
-                "source": "domain_check",
+        # Keep input validation/network safeguards; Admin decisions override datasets and AI.
+        # A database failure propagates instead of being mistaken for a missing rule.
+        rule = lookup_admin_rule(target.url, store)
+        if rule is not None:
+            result = {
+                **rule, "url": target.input_url,
+                "technical_report": {**_technical_report(), **rule.get("technical_report", {})},
             }
-
-        reputation = check_urlhaus(target.url) or check_google_safe_browsing(target.url)
-        if reputation is not None:
-            return _with_domain_info({"url": target.input_url, **reputation}, info)
-
-        pipeline = request.app.state.pipeline
-        if pipeline is None:
-            raise ApiError(503, "Models not loaded", "MODEL_NOT_READY")
-        try:
-            status, prob, nn_prob, source = pipeline.predict(target.url)
-            technical_report = _technical_report()
-            if source == "ai_analysis":
-                insights = get_advanced_insights(target.url, info)
-                technical_report = _technical_report(
-                    age=insights.get("domain_age_days", "N/A"), dns=insights.get("dns_status", "Unknown"),
-                    impersonation=insights.get("impersonation_risk", "Low"), shortened=insights.get("is_shortened", False),
-                )
-                technical_report["nn_probability"] = round(nn_prob, 4)
-            risk = "High" if prob >= 0.7 else "Medium" if prob >= 0.4 else "Low"
-            return _with_domain_info({
-                "url": target.input_url, "status": status, "probability": round(prob, 4),
-                "risk_level": risk, "technical_report": technical_report, "source": source,
-            }, info)
-        except Exception as exc:
-            log_failure("prediction_failed", exc, level=logging.ERROR)
-            raise ApiError(500, "Internal server error", "INTERNAL_ERROR") from None
+        else:
+            # Preserve the Client pipeline's URL spelling/case for inference and dataset matching.
+            result = _analyze_client_target(target, request, store)
+        store.insert("scamshield_scans", {
+            "user_id": None, "url": canonical_url(target.url), "result": result,
+        })
+        return result
