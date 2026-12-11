@@ -247,6 +247,7 @@ const AiStatus = (() => {
     $("#aiStatusLabel").textContent = Language.t(key);
     el.title = Language.t(tip, { api: AiApi.BASE });
     el.setAttribute("aria-label", `${Language.t(key)}. ${el.title}`);
+    syncHeaderLayout();
   }
 
   async function check(force = false) {
@@ -263,6 +264,42 @@ const AiStatus = (() => {
   }
 
   return { render, check, recheck, get state() { return state; } };
+})();
+
+// ---------- Đồng bộ header linh hoạt theo mọi kích thước & hướng màn hình ----------
+// Tự phát hiện khi header xuống dòng (do màn hình hẹp, ngôn ngữ hoặc cỡ chữ hệ thống)
+// hoặc khi màn hình thấp (điện thoại xoay ngang) thay vì gắn cứng theo một chiều rộng cụ thể.
+const syncHeaderLayout = (() => {
+  const header = $("#site-header");
+  const nav = header ? $(".nav", header) : null;
+  const brand = nav ? $(".brand", nav) : null;
+  const navRight = nav ? $(".nav-right", nav) : null;
+  let raf = 0;
+
+  function apply() {
+    raf = 0;
+    if (!header || !nav || !brand || !navRight) return;
+    const wrapped = navRight.offsetTop > brand.offsetTop + 4;
+    const shortLandscape = window.innerHeight <= 520 && window.innerWidth > window.innerHeight;
+    header.classList.toggle("is-wrapped", wrapped);
+    header.classList.toggle("is-static", shortLandscape);
+    const sticky = !wrapped && !shortLandscape;
+    const offset = sticky ? Math.round(header.getBoundingClientRect().height) + 16 : 16;
+    document.documentElement.style.setProperty("--sticky-offset", `${offset}px`);
+  }
+
+  function schedule() {
+    if (!raf) raf = requestAnimationFrame(apply);
+  }
+
+  if (header && "ResizeObserver" in window) {
+    const ro = new ResizeObserver(schedule);
+    ro.observe(header);
+  }
+  window.addEventListener("resize", schedule, { passive: true });
+  window.addEventListener("orientationchange", schedule, { passive: true });
+  if (document.fonts?.ready) document.fonts.ready.then(schedule);
+  return schedule;
 })();
 
 // ---------- Nút lên đầu trang ----------
@@ -314,7 +351,9 @@ Language.onChange(() => {
   $("#srAnnounce").textContent = "";
   LangMenu.render();
   AiStatus.render();
+  syncHeaderLayout();
 });
 Language.apply();
 initReveal();
+syncHeaderLayout();
 AiStatus.check();
