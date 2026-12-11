@@ -24,6 +24,7 @@ const getReports = () => store.get("scamshield_reports", []);
 // Trong JS: ico("link"). Trong HTML: <span data-icon="link"></span> – được điền khi trang tải.
 const ICONS = {
   search: '<circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2"/>',
+  download: '<path d="M12 3v12M7.5 10.5 12 15l4.5-4.5"/><path d="M5 21h14a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2"/>',
   link: '<path d="M10 13.5a4.5 4.5 0 0 0 6.4.4l2.7-2.7a4.5 4.5 0 0 0-6.4-6.4L11.2 6.3"/><path d="M14 10.5a4.5 4.5 0 0 0-6.4-.4l-2.7 2.7a4.5 4.5 0 0 0 6.4 6.4l1.5-1.5"/>',
   clipboard: '<rect x="5" y="4.5" width="14" height="16.5" rx="2"/><rect x="8.5" y="2.5" width="7" height="4" rx="1"/><path d="M8.5 11.5h7M8.5 15.5h5"/>',
   radar: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4.5"/><path d="m12 12 5.6-5.6"/>',
@@ -81,8 +82,6 @@ function renderLayout() {
       <span class="brand-text">ScamShield<b>-AI</b></span>
     </a>`;
 
-  document.body.insertAdjacentHTML("afterbegin", `<a class="skip-link" href="#main" data-i18n="skipLink"></a>`);
-
   const header = $("#site-header");
   header.className = "topbar";
   header.innerHTML = `
@@ -93,11 +92,14 @@ function renderLayout() {
           <span class="ai-dot" aria-hidden="true"></span>
           <span class="ai-label" id="aiStatusLabel"></span>
         </span>
-      ${page === "admin" ? "" : `
-        <a href="bao-cao.html" class="btn btn-report btn-sm"${page === "report" ? ' aria-current="page"' : ""}>
-          ${ico("flag")}<span class="report-label" data-i18n="navReport"></span>
-       </a>
-     `}
+        <a href="../scamshield-extension.zip" download="scamshield-extension.zip" class="btn btn-extension-nav btn-sm" id="extensionDownloadNav" data-i18n-aria-label="extensionDownload" hidden>
+          ${ico("download")}<span class="nav-action-label" data-i18n="extensionDownload"></span>
+        </a>
+        ${page === "admin" || page === "report" ? "" : `
+          <a href="bao-cao.html" class="btn btn-report btn-sm" data-i18n-aria-label="navReport" data-i18n-title="navReport">
+          ${ico("flag")}<span class="report-label nav-action-label" data-i18n="navReport"></span>
+          </a>
+        `}
         <div class="lang-menu" id="langMenu">
           <button type="button" class="lang-toggle" id="langToggle" aria-haspopup="menu" aria-expanded="false" aria-controls="langList">
             <span class="lang-current" id="langCurrent"></span>
@@ -236,7 +238,12 @@ const AiStatus = (() => {
     if (!el) return;
     const key = { checking: "aiChecking", online: "aiOnline", offline: "aiOffline", degraded: "aiDegraded" }[state];
     const tip = { checking: "aiTipChecking", online: "aiTipOnline", offline: "aiTipOffline", degraded: "aiTipDegraded" }[state];
+    const downloadButton = $("#extensionDownloadNav");
+    const isOffline = state === "offline";
     el.dataset.state = state;
+    el.hidden = isOffline;
+    if (downloadButton) downloadButton.hidden = !isOffline;
+    if (downloadButton) downloadButton.title = Language.t("extensionDownload");
     $("#aiStatusLabel").textContent = Language.t(key);
     el.title = Language.t(tip, { api: AiApi.BASE });
     el.setAttribute("aria-label", `${Language.t(key)}. ${el.title}`);
