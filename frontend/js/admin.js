@@ -48,7 +48,11 @@
     const me=await AdminApi.request('/api/admin/me');
     if(!validEpoch(epoch))return;
     state.me=me;state.tab='reports';state.page=1;
-    byId('adminIdentity').textContent=me.email||me.full_name||'Quản trị viên';
+        const name = (me.full_name || "").trim();
+    const email = (me.email || "").trim();
+    byId("adminIdentity").textContent = name || "Quản trị viên";
+    byId("adminIdentityEmail").textContent = email;
+    byId("adminIdentityEmail").hidden = !email;
     byId('adminPassword').value='';byId('adminLogin').hidden=true;byId('adminDashboard').hidden=false;
     selectPanel();await load();
   }

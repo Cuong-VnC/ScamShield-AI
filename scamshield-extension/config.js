@@ -7,6 +7,6 @@
 // API nhưng CHƯA có trên backend đang chạy — popup báo rõ khi gọi báo cáo
 // mà máy chủ trả 404.
 const SCAMSHIELD_CONFIG = {
-    API_BASE: " https://scamshield-ai-a1xa.onrender.com",
+    API_BASE: "https://scamshield-ai-a1xa.onrender.com",
     SITE_URL: "https://scamshield-ai.cuongvnc.cv/",
 };

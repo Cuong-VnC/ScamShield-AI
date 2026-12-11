@@ -115,6 +115,9 @@ const AiApi = (() => {
       return data;
     });
   }
-
-  return { BASE, health, predict, stats, report, verdictLevel };
+function domainInfo(url) {
+  const query = new URLSearchParams({ url });
+  return fetchJson(`/domain-info?${query}`, { cache: "no-store" }, 25000);
+}
+  return { BASE, health, predict, stats, report, verdictLevel, domainInfo };
 })();

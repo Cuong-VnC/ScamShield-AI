@@ -69,8 +69,8 @@
         const pct = (msg.probability !== null && msg.probability !== undefined
             && Number.isFinite(Number(msg.probability)))
             ? Math.round(Number(msg.probability) * 100) + "%" : "";
-        const detailUrl = msg.siteUrl + "/?url=" + encodeURIComponent(msg.url);
-
+                const detailUrl = new URL(msg.siteUrl);
+        detailUrl.searchParams.set("scan", msg.url);
         if (!banner) {
             banner = document.createElement("div");
             banner.id = BANNER_ID;
@@ -100,7 +100,7 @@
             "Đừng nhập mật khẩu, mã OTP hay chuyển tiền trên trang này."
         ));
         const link = banner.querySelector(".scamshield-link");
-        link.href = detailUrl;
+                link.href = detailUrl.href;
         pushPageDown(banner.offsetHeight || 48);
     }
 
