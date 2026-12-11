@@ -88,11 +88,7 @@ function renderLayout() {
     <div class="container nav">
       ${brand}
       <div class="nav-right">
-        <span class="ai-status" id="aiStatus" data-state="checking" role="status" tabindex="0">
-          <span class="ai-dot" aria-hidden="true"></span>
-          <span class="ai-label" id="aiStatusLabel"></span>
-        </span>
-        <a href="../scamshield-extension.zip" download="scamshield-extension.zip" class="btn btn-extension-nav btn-sm" id="extensionDownloadNav" data-i18n-aria-label="extensionDownload" hidden>
+        <a href="downloads/scamshield-extension.zip" download class="btn btn-extension-nav btn-sm" id="extensionDownloadNav" data-i18n-aria-label="extensionDownload">
           ${ico("download")}<span class="nav-action-label" data-i18n="extensionDownload"></span>
         </a>
         ${page === "admin" || page === "report" ? "" : `
@@ -224,47 +220,6 @@ const LangMenu = (() => {
   return { render, close };
 })();
 
-// ---------- Trạng thái model AI trên header ----------
-// Chỉ hiện "đang hoạt động" (xanh) khi GET /health trả models_loaded = true.
-// Không kết nối được / model chưa nạp → màu cam; tự hỏi lại vài lần vì máy chủ Render có thể đang khởi động.
-const AiStatus = (() => {
-  const RETRY_DELAYS = [10000, 20000, 30000, 45000];
-  let state = "checking";
-  let retries = 0;
-  let timer = null;
-
-  function render() {
-    const el = $("#aiStatus");
-    if (!el) return;
-    const key = { checking: "aiChecking", online: "aiOnline", offline: "aiOffline", degraded: "aiDegraded" }[state];
-    const tip = { checking: "aiTipChecking", online: "aiTipOnline", offline: "aiTipOffline", degraded: "aiTipDegraded" }[state];
-    const downloadButton = $("#extensionDownloadNav");
-    const isOffline = state === "offline";
-    el.dataset.state = state;
-    el.hidden = isOffline;
-    if (downloadButton) downloadButton.hidden = !isOffline;
-    if (downloadButton) downloadButton.title = Language.t("extensionDownload");
-    $("#aiStatusLabel").textContent = Language.t(key);
-    el.title = Language.t(tip, { api: AiApi.BASE });
-    el.setAttribute("aria-label", `${Language.t(key)}. ${el.title}`);
-  }
-
-  async function check(force = false) {
-    clearTimeout(timer);
-    const h = await AiApi.health({ force });
-    state = h.ok ? "online" : h.data ? "degraded" : "offline";
-    render();
-    if (!h.ok && retries < RETRY_DELAYS.length) timer = setTimeout(() => check(true), RETRY_DELAYS[retries++]);
-  }
-
-  // Gọi sau một lần quét có model AI trả lời: hỏi lại /health nếu header chưa xanh.
-  function recheck() {
-    if (state !== "online") check(true);
-  }
-
-  return { render, check, recheck, get state() { return state; } };
-})();
-
 // ---------- Nút lên đầu trang ----------
 // Ẩn ở đầu trang; chỉ hiện khi đã cuộn khá xa (màn hình rộng) hoặc khi footer đã lộ rõ.
 (() => {
@@ -308,13 +263,10 @@ function initReveal(root = document) {
   });
 }
 
-// Đổi ngôn ngữ: cập nhật trạng thái AI, nhãn mạng xã hội và định dạng số đã đếm xong;
-// xoá thông báo cũ của trình đọc màn hình để không còn câu ở ngôn ngữ trước.
+// Đổi ngôn ngữ và xoá thông báo cũ của trình đọc màn hình.
 Language.onChange(() => {
   $("#srAnnounce").textContent = "";
   LangMenu.render();
-  AiStatus.render();
 });
 Language.apply();
 initReveal();
-AiStatus.check();

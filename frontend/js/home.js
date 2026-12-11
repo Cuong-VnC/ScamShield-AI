@@ -62,7 +62,6 @@
       show(r);
       announce(Language.t("announceDone", { verdict: resultTitle(r) }));
       if (r.parsed?.requestUrl) saveHistory(val.trim(), r);
-      if (r.aiState === "ok") AiStatus.recheck();
     } finally {
       if (seq === scanSeq) setBusy(false);
     }
