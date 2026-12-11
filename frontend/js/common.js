@@ -87,15 +87,16 @@ function renderLayout() {
   header.innerHTML = `
     <div class="container nav">
       ${brand}
+      ${page === "admin" ? `
+      <div class="admin-account" id="adminAccount" hidden>
+        <strong>Admin</strong>
+        <button id="adminLogout" class="btn btn-ghost btn-sm" type="button">Đăng xuất</button>
+      </div>` : `
       <div class="nav-right">
-        <span class="ai-status" id="aiStatus" data-state="checking" role="status" tabindex="0">
-          <span class="ai-dot" aria-hidden="true"></span>
-          <span class="ai-label" id="aiStatusLabel"></span>
-        </span>
-        <a href="../scamshield-extension.zip" download="scamshield-extension.zip" class="btn btn-extension-nav btn-sm" id="extensionDownloadNav" data-i18n-aria-label="extensionDownload" hidden>
+        <a href="downloads/scamshield-extension.zip" download class="btn btn-extension-nav btn-sm" id="extensionDownloadNav" data-i18n-aria-label="extensionDownload">
           ${ico("download")}<span class="nav-action-label" data-i18n="extensionDownload"></span>
         </a>
-        ${page === "admin" || page === "report" ? "" : `
+        ${page === "report" ? "" : `
           <a href="bao-cao.html" class="btn btn-report btn-sm" data-i18n-aria-label="navReport" data-i18n-title="navReport">
           ${ico("flag")}<span class="report-label nav-action-label" data-i18n="navReport"></span>
           </a>
@@ -109,7 +110,7 @@ function renderLayout() {
             ${["vi", "en"].map((l) => `<li role="none"><button type="button" class="lang-option" role="menuitemradio" aria-checked="false" tabindex="-1" data-lang-option="${l}" lang="${l}">${flagSvg(l, "opt")}<span>${LANG_NAMES[l]}</span>${ico("check", "lang-check")}</button></li>`).join("")}
           </ul>
         </div>
-      </div>
+      </div>`}
     </div>`;
 
   const home = page === "home" ? "" : "index.html";
@@ -163,7 +164,9 @@ function announce(text) {
 // Nút chỉ hiện cờ của ngôn ngữ đang dùng. Mở menu: bấm/chạm, phím mũi tên, hoặc rê chuột (thiết bị có chuột).
 // Chỉ đổi ngôn ngữ khi chọn một mục; Escape hoặc bấm ra ngoài thì đóng.
 const LangMenu = (() => {
-  const wrap = $("#langMenu"), toggle = $("#langToggle"), list = $("#langList");
+  const wrap = $("#langMenu");
+  if (!wrap) return null;
+  const toggle = $("#langToggle"), list = $("#langList");
   const items = $$(".lang-option", list);
   const canHover = matchMedia("(hover: hover) and (pointer: fine)");
   let pinned = false;   // mở bằng bấm/bàn phím → không tự đóng khi chuột rời đi
@@ -224,48 +227,6 @@ const LangMenu = (() => {
   return { render, close };
 })();
 
-// ---------- Trạng thái model AI trên header ----------
-// Chỉ hiện "đang hoạt động" (xanh) khi GET /health trả models_loaded = true.
-// Không kết nối được / model chưa nạp → màu cam; tự hỏi lại vài lần vì máy chủ Render có thể đang khởi động.
-const AiStatus = (() => {
-  const RETRY_DELAYS = [10000, 20000, 30000, 45000];
-  let state = "checking";
-  let retries = 0;
-  let timer = null;
-
-  function render() {
-    const el = $("#aiStatus");
-    if (!el) return;
-    const key = { checking: "aiChecking", online: "aiOnline", offline: "aiOffline", degraded: "aiDegraded" }[state];
-    const tip = { checking: "aiTipChecking", online: "aiTipOnline", offline: "aiTipOffline", degraded: "aiTipDegraded" }[state];
-    const downloadButton = $("#extensionDownloadNav");
-    const isOffline = state === "offline";
-    el.dataset.state = state;
-    el.hidden = isOffline;
-    if (downloadButton) downloadButton.hidden = !isOffline;
-    if (downloadButton) downloadButton.title = Language.t("extensionDownload");
-    $("#aiStatusLabel").textContent = Language.t(key);
-    el.title = Language.t(tip, { api: AiApi.BASE });
-    el.setAttribute("aria-label", `${Language.t(key)}. ${el.title}`);
-    syncHeaderLayout();
-  }
-
-  async function check(force = false) {
-    clearTimeout(timer);
-    const h = await AiApi.health({ force });
-    state = h.ok ? "online" : h.data ? "degraded" : "offline";
-    render();
-    if (!h.ok && retries < RETRY_DELAYS.length) timer = setTimeout(() => check(true), RETRY_DELAYS[retries++]);
-  }
-
-  // Gọi sau một lần quét có model AI trả lời: hỏi lại /health nếu header chưa xanh.
-  function recheck() {
-    if (state !== "online") check(true);
-  }
-
-  return { render, check, recheck, get state() { return state; } };
-})();
-
 // ---------- Đồng bộ header linh hoạt theo mọi kích thước & hướng màn hình ----------
 // Tự phát hiện khi header xuống dòng (do màn hình hẹp, ngôn ngữ hoặc cỡ chữ hệ thống)
 // hoặc khi màn hình thấp (điện thoại xoay ngang) thay vì gắn cứng theo một chiều rộng cụ thể.
@@ -273,13 +234,13 @@ const syncHeaderLayout = (() => {
   const header = $("#site-header");
   const nav = header ? $(".nav", header) : null;
   const brand = nav ? $(".brand", nav) : null;
-  const navRight = nav ? $(".nav-right", nav) : null;
+  const trailing = nav ? $(".nav-right, .admin-account", nav) : null;
   let raf = 0;
 
   function apply() {
     raf = 0;
-    if (!header || !nav || !brand || !navRight) return;
-    const wrapped = navRight.offsetTop > brand.offsetTop + 4;
+    if (!header || !nav || !brand) return;
+    const wrapped = Boolean(trailing && !trailing.hidden && trailing.offsetTop > brand.offsetTop + 4);
     const shortLandscape = window.innerHeight <= 520 && window.innerWidth > window.innerHeight;
     header.classList.toggle("is-wrapped", wrapped);
     header.classList.toggle("is-static", shortLandscape);
@@ -301,7 +262,6 @@ const syncHeaderLayout = (() => {
   if (document.fonts?.ready) document.fonts.ready.then(schedule);
   return schedule;
 })();
-
 // ---------- Nút lên đầu trang ----------
 // Ẩn ở đầu trang; chỉ hiện khi đã cuộn khá xa (màn hình rộng) hoặc khi footer đã lộ rõ.
 (() => {
@@ -345,15 +305,12 @@ function initReveal(root = document) {
   });
 }
 
-// Đổi ngôn ngữ: cập nhật trạng thái AI, nhãn mạng xã hội và định dạng số đã đếm xong;
-// xoá thông báo cũ của trình đọc màn hình để không còn câu ở ngôn ngữ trước.
+// Đổi ngôn ngữ và xoá thông báo cũ của trình đọc màn hình.
 Language.onChange(() => {
   $("#srAnnounce").textContent = "";
-  LangMenu.render();
-  AiStatus.render();
+  LangMenu?.render();
   syncHeaderLayout();
 });
 Language.apply();
 initReveal();
 syncHeaderLayout();
-AiStatus.check();

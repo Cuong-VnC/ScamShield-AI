@@ -1,9 +1,8 @@
 /* Admin live integration; scoped to the Admin page. */
 body[data-page="admin"] #aiStatus { display: none; }
 [hidden] { display:none !important; }
-.admin-account { display:flex; gap:18px; align-items:center; flex-wrap:wrap; margin-top:20px; color:#dbe5ff; }
-.admin-account .btn { margin:0; color:white; background:transparent; border-color:#a1b4db; }
-.admin-account .btn:hover { background:#ffffff18; color:white; }
+.admin-account { display:flex; gap:12px; align-items:center; flex-wrap:wrap; margin-left:auto; max-width:100%; }
+.admin-account > strong { color: var(--danger); }
 .live-topbar { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:14px 16px; margin-bottom:24px; }
 .live-tabs { display:flex; flex-wrap:wrap; gap:8px; min-width:0; }
 .live-tabs button { border:1px solid var(--border); border-radius:10px; padding:11px 16px; background:#fff; color:var(--text); font:inherit; font-weight:600; cursor:pointer; }
@@ -38,7 +37,7 @@ body[data-page="admin"] #aiStatus { display: none; }
   font-size:clamp(.78rem,2.6vw,.9rem);
 }
 .live-inline-note { margin-top:12px; padding:12px; background:#f4f6fc; border-radius:8px; overflow-wrap:anywhere; }
-.live-badge { display:inline-block; max-width:100%; font-size:.85rem; font-weight:700; padding:5px 9px; border-radius:7px; background:#edf2fa; color:#314469; }
+.live-badge { display:inline-block; max-width:100%; font-size:.85rem; font-weight:700; padding:5px 9px; border-radius:1px; background:#edf2fa; color:#314469; }
 .live-badge.bad { background:#ffe8ed; color:#a51b39; }.live-badge.good { background:#e4f7ec; color:#13613d; }.live-badge.pending { background:#fff3d9; color:#805600; }
 button:disabled { cursor:wait; opacity:.58; }
 @media (max-width:720px){
@@ -51,7 +50,7 @@ button:disabled { cursor:wait; opacity:.58; }
   .live-filters label { flex:1 1 min(100%,160px); }
   .live-filters select { min-width:0; }
   .live-filters button { width:100%; min-height:44px; }
-  .admin-account { font-size:.9rem; gap:12px; justify-content:center; }
+  .admin-account { font-size:.9rem; gap:10px; }
   .admin-toolbar > .btn { width:100%; min-height:44px; }
   .admin-report-actions .btn { flex:1 1 auto; }
 }
@@ -66,14 +65,4 @@ button:disabled { cursor:wait; opacity:.58; }
   .live-filters input,.live-filters select,.live-dialog input,.live-dialog select,.live-dialog textarea {
     font-size:max(16px,1rem);
   }
-}
-.admin-identity {
-  display: grid;
-  gap: 3px;
-  min-width: 0;
-  overflow-wrap: anywhere;
-}
-
-.admin-identity small {
-  color: #bfcee9;
 }
