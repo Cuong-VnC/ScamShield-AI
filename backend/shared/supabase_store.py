@@ -31,7 +31,9 @@ class SupabaseStore:
             log_failure("client_storage_unreachable", exc)
             raise ApiError(503, "Supabase is temporarily unavailable", "STORAGE_UNAVAILABLE") from None
         if response.status_code >= 400:
-            if path == "/rest/v1/rpc/scamshield_review_report":
+            if path in {"/rest/v1/rpc/scamshield_review_report", "/rest/v1/rpc/scamshield_review_report_datasets",
+                        "/rest/v1/rpc/scamshield_dataset_mutate", "/rest/v1/rpc/scamshield_dataset_list",
+                        "/rest/v1/rpc/scamshield_admin_dataset_stats"}:
                 try:
                     message = response.json().get("message", "")
                 except (ValueError, AttributeError):
@@ -39,7 +41,9 @@ class SupabaseStore:
                 errors = {"REPORT_NOT_FOUND": (404, "NOT_FOUND"),
                           "REPORT_ALREADY_REVIEWED": (409, "REPORT_ALREADY_REVIEWED"),
                           "ADMIN_REQUIRED": (403, "ADMIN_REQUIRED"),
-                          "INVALID_REVIEW": (422, "INVALID_REQUEST")}
+                          "INVALID_REVIEW": (422, "INVALID_REQUEST"),
+                          "DATASET_ENTRY_NOT_FOUND": (404, "NOT_FOUND"),
+                          "INVALID_DATASET_INPUT": (422, "INVALID_REQUEST")}
                 if message in errors:
                     status, code = errors[message]
                     raise ApiError(status, code.replace("_", " ").capitalize(), code)
