@@ -33,3 +33,13 @@ body[data-page="admin"] #aiStatus { display: none; }
 .live-badge.bad { background:#ffe8ed; color:#a51b39; }.live-badge.good { background:#e4f7ec; color:#13613d; }.live-badge.pending { background:#fff3d9; color:#805600; }
 button:disabled { cursor:wait; opacity:.58; }
 @media(max-width:720px){ .live-topbar{align-items:stretch;flex-direction:column}.live-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.live-dialog{padding:20px}.live-filters label{flex:1 1 140px}.live-tabs button{padding:10px 12px}.admin-account{font-size:.9rem} }
+.admin-identity {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.admin-identity small {
+  color: #bfcee9;
+}

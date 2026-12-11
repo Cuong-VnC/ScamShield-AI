@@ -1,0 +1,135 @@
+/* ScamShield-AI — popup. Token copy theo CSS live của website
+   (scamshield-ai.cuongvnc.cv/css/style.css) để popup và website nhìn
+   là một sản phẩm: header nền trắng, chữ Navy, accent Royal Blue.
+   Các màu nền nhạt là tông nhạt của màu gốc. */
+:root {
+    --bg: #F5F7FC;
+    --surface: #FFFFFF;
+    --surface-soft: #F5F7FC;
+    --ink: #17264F;
+    --ink-2: #33415C;
+    --muted: #4B5563;
+    --line: #E3E8F2;
+    --primary: #1E40AF;
+    --primary-dark: #17264F;
+    --primary-soft: #E4EBFD;
+    --success: #0F7A4A;
+    --success-soft: #DFF3E8;
+    --danger: #C8102E;
+    --danger-soft: #FBE4E8;
+    --warning: #A35400;
+    --warning-soft: #FDF0DC;
+    --grey: #4B5563;
+    --radius: 14px;
+    --shadow: 0 1px 3px rgba(23, 38, 79, .08), 0 4px 16px rgba(23, 38, 79, .06);
+    --shadow-lg: 0 8px 30px rgba(23, 38, 79, .12);
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+    width: 360px;
+    font-family: "Be Vietnam Pro", "Inter", -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+    background: var(--bg);
+    color: var(--ink);
+    font-size: 14px;
+    line-height: 1.5;
+}
+[hidden] { display: none !important; }
+
+/* Header popup giống hệt header website (.topbar): nền trắng, viền dưới,
+   chữ Navy, "-AI" Royal Blue, logo khiên không ô nền. */
+.popup-head {
+    display: flex; align-items: center; gap: .6rem;
+    background: var(--surface); color: var(--ink);
+    padding: .7rem .9rem;
+    border-bottom: 1px solid var(--line);
+    box-shadow: 0 1px 10px rgba(23, 38, 79, .06);
+}
+.popup-logo { width: 32px; height: 32px; }
+.popup-title { display: block; font-size: 1.05rem; font-weight: 800; letter-spacing: -.02em; }
+.popup-ai { color: #1E40AF; }
+.popup-sub { display: block; font-size: .78rem; color: var(--muted); }
+
+.popup-body { padding: .9rem; }
+
+.state { text-align: center; padding: .4rem 0 .2rem; }
+.state p { margin: .35rem 0; }
+.hint { font-size: .82rem; color: var(--muted); }
+
+.spinner {
+    width: 28px; height: 28px; margin: .4rem auto;
+    border: 3px solid var(--line); border-top-color: var(--primary);
+    border-radius: 50%; animation: spin 1s linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+
+.verdict-pill {
+    display: inline-block;
+    font-weight: 800; font-size: .95rem; letter-spacing: .02em;
+    border-radius: 999px; padding: .4rem 1rem; margin: .2rem 0 .4rem;
+}
+.verdict-pill.safe { background: var(--success-soft); color: var(--success); }
+.verdict-pill.suspicious { background: var(--warning-soft); color: var(--warning); }
+.verdict-pill.danger { background: var(--danger-soft); color: var(--danger); }
+.verdict-pill.dead { background: var(--surface-soft); color: var(--muted); }
+.verdict-pill.unknown { background: var(--surface-soft); color: var(--muted); }
+.verdict-desc { font-size: .88rem; color: var(--ink-2); }
+
+.risk-row { display: flex; justify-content: space-between; margin-top: .8rem; font-size: .85rem; }
+.risk-label { color: var(--muted); font-weight: 600; }
+.risk-value { font-weight: 800; }
+.risk-bar {
+    height: 8px; border-radius: 999px;
+    background: var(--line); margin-top: .3rem; overflow: hidden;
+}
+.risk-fill { height: 100%; width: 0%; border-radius: 999px; transition: width .3s ease; }
+
+.reasons { list-style: none; text-align: left; margin-top: .8rem; }
+.reasons li {
+    display: flex; justify-content: space-between; gap: .8rem;
+    font-size: .85rem; padding: .35rem 0;
+    border-top: 1px solid var(--line);
+}
+.reason-key { color: var(--muted); font-weight: 600; flex: none; }
+.reason-val { text-align: right; word-break: break-word; }
+.checked-at { font-size: .78rem; color: var(--muted); margin-top: .6rem; }
+
+/* Hàng icon gọn thay cho 2 nút to: kiểm tra lại / báo cáo / xem đầy đủ */
+.icon-actions { display: flex; justify-content: center; gap: .6rem; margin-top: .9rem; }
+.icon-btn {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 42px; height: 42px; border-radius: 12px; cursor: pointer;
+    font-size: 1.25rem; line-height: 1; text-decoration: none;
+    background: var(--surface); border: 1px solid var(--line); color: var(--ink);
+    box-shadow: var(--shadow);
+}
+.icon-btn:hover:not(:disabled) { border-color: var(--primary); color: var(--primary); }
+.icon-btn:disabled { cursor: not-allowed; opacity: .45; }
+.footnote { font-size: .75rem; color: var(--muted); text-align: center; margin-top: .7rem; }
+
+/* Báo cáo URL này tới Admin (POST /api/reports) */
+.report-box {
+    text-align: left; margin-top: .9rem;
+    background: var(--surface-soft);
+    border: 1px solid var(--line); border-radius: 10px;
+    padding: .7rem .8rem;
+}
+.report-title { font-size: .9rem; margin-bottom: .2rem; }
+.report-box .hint { margin: .3rem 0; }
+.report-box textarea {
+    width: 100%; resize: vertical; min-height: 44px;
+    font: inherit; font-size: .88rem; color: var(--ink);
+    background: var(--surface); border: 1px solid var(--line);
+    border-radius: 8px; padding: .5rem .6rem; margin: .4rem 0 .5rem;
+}
+.report-box textarea:disabled { background: var(--surface-soft); color: var(--muted); }
+/* Nút Gửi báo cáo giống nút .btn-report của website: nền đỏ đặc, chữ trắng. */
+.btn-report {
+    width: 100%; border: none;
+    background: var(--danger); color: #fff;
+    border-radius: 10px; padding: .55rem 1rem; cursor: pointer;
+    font-weight: 700; font-size: .9rem;
+}
+.btn-report:hover:not(:disabled) { background: #AD0D27; }
+.btn-report:disabled { cursor: not-allowed; opacity: .6; }
+#reportStatus { margin-top: .5rem; }

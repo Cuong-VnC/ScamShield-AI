@@ -1,0 +1,1 @@
+"""ScamShield admin package."""

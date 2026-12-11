@@ -7,7 +7,7 @@
 //   - ghi đè bằng ?api=https://... trên URL (được nhớ trong localStorage), ?api=reset để xoá.
 
 const AiApi = (() => {
-  const DEFAULT_API = "https://scamshield-ai-be.onrender.com";
+  const DEFAULT_API = "https://scamshield-ai-a1xa.onrender.com";
   const LOCAL_API = "http://localhost:8000";
   const API_KEY = "scamshield_api_base";
   // Máy chủ Render miễn phí có thể mất 30–60 giây để khởi động lại.
@@ -115,6 +115,9 @@ const AiApi = (() => {
       return data;
     });
   }
-
-  return { BASE, health, predict, stats, report, verdictLevel };
+function domainInfo(url) {
+  const query = new URLSearchParams({ url });
+  return fetchJson(`/domain-info?${query}`, { cache: "no-store" }, 25000);
+}
+  return { BASE, health, predict, stats, report, verdictLevel, domainInfo };
 })();
