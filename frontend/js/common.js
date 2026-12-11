@@ -92,12 +92,12 @@ function renderLayout() {
           <span class="ai-dot" aria-hidden="true"></span>
           <span class="ai-label" id="aiStatusLabel"></span>
         </span>
-        <button type="button" class="btn btn-extension-nav btn-sm" id="extensionDownloadNav" data-i18n-aria-label="extensionDownload" hidden>
+        <a href="../scamshield-extension.zip" download="scamshield-extension.zip" class="btn btn-extension-nav btn-sm" id="extensionDownloadNav" data-i18n-aria-label="extensionDownload" hidden>
           ${ico("download")}<span class="nav-action-label" data-i18n="extensionDownload"></span>
-        </button>
-        <a href="bao-cao.html" class="btn btn-report btn-sm" data-i18n-aria-label="navReport" data-i18n-title="navReport"${page === "report" ? ' aria-current="page"' : ""}>
-          ${ico("flag")}<span class="report-label nav-action-label" data-i18n="navReport"></span>
         </a>
+        ${page !== "report" ? `<a href="bao-cao.html" class="btn btn-report btn-sm" data-i18n-aria-label="navReport" data-i18n-title="navReport">
+          ${ico("flag")}<span class="report-label nav-action-label" data-i18n="navReport"></span>
+        </a>` : ""}
         <div class="lang-menu" id="langMenu">
           <button type="button" class="lang-toggle" id="langToggle" aria-haspopup="menu" aria-expanded="false" aria-controls="langList">
             <span class="lang-current" id="langCurrent"></span>
@@ -147,14 +147,6 @@ function renderLayout() {
 }
 renderLayout();
 fillIcons();
-
-const extensionDownloadNav = $("#extensionDownloadNav");
-function showExtensionNotice() {
-  const message = Language.t("extensionComingSoon");
-  extensionDownloadNav.title = message;
-  announce(message);
-}
-if (extensionDownloadNav) extensionDownloadNav.addEventListener("click", showExtensionNotice);
 
 // Thông báo ngắn cho trình đọc màn hình.
 function announce(text) {
@@ -247,7 +239,7 @@ const AiStatus = (() => {
     el.dataset.state = state;
     el.hidden = isOffline;
     if (downloadButton) downloadButton.hidden = !isOffline;
-    if (downloadButton) downloadButton.title = Language.t("extensionComingSoon");
+    if (downloadButton) downloadButton.title = Language.t("extensionDownload");
     $("#aiStatusLabel").textContent = Language.t(key);
     el.title = Language.t(tip, { api: AiApi.BASE });
     el.setAttribute("aria-label", `${Language.t(key)}. ${el.title}`);
