@@ -87,11 +87,16 @@ function renderLayout() {
   header.innerHTML = `
     <div class="container nav">
       ${brand}
+      ${page === "admin" ? `
+      <div class="admin-account" id="adminAccount" hidden>
+        <strong>Admin</strong>
+        <button id="adminLogout" class="btn btn-ghost btn-sm" type="button">Đăng xuất</button>
+      </div>` : `
       <div class="nav-right">
         <a href="downloads/scamshield-extension.zip" download class="btn btn-extension-nav btn-sm" id="extensionDownloadNav" data-i18n-aria-label="extensionDownload">
           ${ico("download")}<span class="nav-action-label" data-i18n="extensionDownload"></span>
         </a>
-        ${page === "admin" || page === "report" ? "" : `
+        ${page === "report" ? "" : `
           <a href="bao-cao.html" class="btn btn-report btn-sm" data-i18n-aria-label="navReport" data-i18n-title="navReport">
           ${ico("flag")}<span class="report-label nav-action-label" data-i18n="navReport"></span>
           </a>
@@ -105,7 +110,7 @@ function renderLayout() {
             ${["vi", "en"].map((l) => `<li role="none"><button type="button" class="lang-option" role="menuitemradio" aria-checked="false" tabindex="-1" data-lang-option="${l}" lang="${l}">${flagSvg(l, "opt")}<span>${LANG_NAMES[l]}</span>${ico("check", "lang-check")}</button></li>`).join("")}
           </ul>
         </div>
-      </div>
+      </div>`}
     </div>`;
 
   const home = page === "home" ? "" : "index.html";
@@ -159,7 +164,9 @@ function announce(text) {
 // Nút chỉ hiện cờ của ngôn ngữ đang dùng. Mở menu: bấm/chạm, phím mũi tên, hoặc rê chuột (thiết bị có chuột).
 // Chỉ đổi ngôn ngữ khi chọn một mục; Escape hoặc bấm ra ngoài thì đóng.
 const LangMenu = (() => {
-  const wrap = $("#langMenu"), toggle = $("#langToggle"), list = $("#langList");
+  const wrap = $("#langMenu");
+  if (!wrap) return null;
+  const toggle = $("#langToggle"), list = $("#langList");
   const items = $$(".lang-option", list);
   const canHover = matchMedia("(hover: hover) and (pointer: fine)");
   let pinned = false;   // mở bằng bấm/bàn phím → không tự đóng khi chuột rời đi
@@ -266,7 +273,7 @@ function initReveal(root = document) {
 // Đổi ngôn ngữ và xoá thông báo cũ của trình đọc màn hình.
 Language.onChange(() => {
   $("#srAnnounce").textContent = "";
-  LangMenu.render();
+  LangMenu?.render();
 });
 Language.apply();
 initReveal();

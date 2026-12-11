@@ -1,6 +1,6 @@
 // Real Admin UI. Data comes only from the Admin API, never demo/local reports.
 (() => {
-  const state={tab:'reports',page:1,total:0,size:20,busy:false,epoch:0,rows:new Map(),me:null,ruleId:null,reportId:null};
+  const state={tab:'reports',page:1,total:0,size:20,busy:false,epoch:0,rows:new Map(),ruleId:null,reportId:null};
   const byId=id=>document.getElementById(id);
   const privacy=document.querySelector('#site-footer [data-i18n="footerNote3"]');
   if(privacy){privacy.removeAttribute('data-i18n');privacy.textContent='Báo cáo, quy tắc và log quản trị được lưu trên hệ thống. Phiên đăng nhập chỉ lưu trong tab hiện tại.';}
@@ -36,24 +36,21 @@
     pager();
   }
   function showLogin(){
-    state.epoch++;state.rows.clear();state.me=null;state.busy=false;state.total=0;state.page=1;
+    state.epoch++;state.rows.clear();state.busy=false;state.total=0;state.page=1;
     byId('adminDashboard').hidden=true;byId('adminLogin').hidden=false;
-    byId('adminLoginForm').reset();byId('adminIdentity').textContent='';
+    byId('adminAccount').hidden=true;
+    byId('adminLoginForm').reset();
     for(const id of ['adminReports','adminRules','adminScans','adminStats','scanDetail'])byId(id).textContent='';
     for(const id of ['ruleDialog','reviewDialog','scanDialog'])if(byId(id).open)byId(id).close();
     note();note('',false,'adminLoginError');
   }
   async function showDashboard(){
     const epoch=++state.epoch;
-    const me=await AdminApi.request('/api/admin/me');
+    await AdminApi.request('/api/admin/me');
     if(!validEpoch(epoch))return;
-    state.me=me;state.tab='reports';state.page=1;
-        const name = (me.full_name || "").trim();
-    const email = (me.email || "").trim();
-    byId("adminIdentity").textContent = name || "Quản trị viên";
-    byId("adminIdentityEmail").textContent = email;
-    byId("adminIdentityEmail").hidden = !email;
+    state.tab='reports';state.page=1;
     byId('adminPassword').value='';byId('adminLogin').hidden=true;byId('adminDashboard').hidden=false;
+    byId('adminAccount').hidden=false;
     selectPanel();await load();
   }
   function selectPanel(){

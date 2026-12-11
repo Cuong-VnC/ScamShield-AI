@@ -1,9 +1,8 @@
 /* Admin live integration; scoped to the Admin page. */
 body[data-page="admin"] #aiStatus { display: none; }
 [hidden] { display:none !important; }
-.admin-account { display:flex; gap:18px; align-items:center; flex-wrap:wrap; margin-top:20px; color:#dbe5ff; }
-.admin-account .btn { margin:0; color:white; background:transparent; border-color:#a1b4db; }
-.admin-account .btn:hover { background:#ffffff18; color:white; }
+.admin-account { display:flex; gap:12px; align-items:center; margin-left:auto; white-space:nowrap; }
+.admin-account > strong { color: var(--danger); }
 .live-topbar { display:flex; align-items:center; justify-content:space-between; gap:16px; margin-bottom:24px; }
 .live-tabs { display:flex; flex-wrap:wrap; gap:8px; }
 .live-tabs button { border:1px solid var(--border); border-radius:10px; padding:11px 16px; background:#fff; color:var(--text); font:inherit; font-weight:600; cursor:pointer; }
@@ -29,17 +28,7 @@ body[data-page="admin"] #aiStatus { display: none; }
 .live-dialog-wide { width:min(820px,calc(100vw - 32px)); }
 .live-dialog pre { white-space:pre-wrap; overflow-wrap:anywhere; max-height:60vh; overflow:auto; padding:16px; background:#f2f5fc; border-radius:10px; font-size:.9rem; }
 .live-inline-note { margin-top:12px; padding:12px; background:#f4f6fc; border-radius:8px; overflow-wrap:anywhere; }
-.live-badge { display:inline-block; font-size:.85rem; font-weight:700; padding:5px 9px; border-radius:7px; background:#edf2fa; color:#314469; }
+.live-badge { display:inline-block; font-size:.85rem; font-weight:700; padding:5px 9px; border-radius:1px; background:#edf2fa; color:#314469; }
 .live-badge.bad { background:#ffe8ed; color:#a51b39; }.live-badge.good { background:#e4f7ec; color:#13613d; }.live-badge.pending { background:#fff3d9; color:#805600; }
 button:disabled { cursor:wait; opacity:.58; }
 @media(max-width:720px){ .live-topbar{align-items:stretch;flex-direction:column}.live-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.live-dialog{padding:20px}.live-filters label{flex:1 1 140px}.live-tabs button{padding:10px 12px}.admin-account{font-size:.9rem} }
-.admin-identity {
-  display: grid;
-  gap: 3px;
-  min-width: 0;
-  overflow-wrap: anywhere;
-}
-
-.admin-identity small {
-  color: #bfcee9;
-}
