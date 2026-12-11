@@ -95,9 +95,9 @@ function renderLayout() {
         <a href="../scamshield-extension.zip" download="scamshield-extension.zip" class="btn btn-extension-nav btn-sm" id="extensionDownloadNav" data-i18n-aria-label="extensionDownload" hidden>
           ${ico("download")}<span class="nav-action-label" data-i18n="extensionDownload"></span>
         </a>
-        ${page !== "report" ? `<a href="bao-cao.html" class="btn btn-report btn-sm" data-i18n-aria-label="navReport" data-i18n-title="navReport">
+        ${page === "admin" || page === "report" ? "" : `<a href="bao-cao.html" class="btn btn-report btn-sm" data-i18n-aria-label="navReport" data-i18n-title="navReport">
           ${ico("flag")}<span class="report-label nav-action-label" data-i18n="navReport"></span>
-        </a>` : ""}
+        </a>`}
         <div class="lang-menu" id="langMenu">
           <button type="button" class="lang-toggle" id="langToggle" aria-haspopup="menu" aria-expanded="false" aria-controls="langList">
             <span class="lang-current" id="langCurrent"></span>
