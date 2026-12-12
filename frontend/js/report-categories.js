@@ -9,3 +9,7 @@ const SCAM_TYPES = Object.freeze([
   "Deepfake & chiếm tài khoản",
   "Mua sắm online",
 ]);
+
+const PHISHING_REPORT_CATEGORY = "Website giả mạo / đánh cắp đăng nhập";
+const OTHER_REPORT_CATEGORY = "Khác";
+const REPORT_CATEGORIES = Object.freeze([PHISHING_REPORT_CATEGORY, ...SCAM_TYPES, OTHER_REPORT_CATEGORY]);

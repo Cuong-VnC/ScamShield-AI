@@ -56,7 +56,6 @@ const Language = (() => {
       statsLoading: "Đang lấy số liệu thống kê…",
       statsPartial: "Một số chỉ số chưa có dữ liệu.",
       statsUnavailable: "Chưa lấy được số liệu thống kê.",
-      downloadExtension: "Tải tiện ích Chrome",
 
       // Thông báo cho trình đọc màn hình
       announcePending: "Đang chờ kết quả từ máy chủ.",
@@ -392,7 +391,6 @@ const Language = (() => {
       statsLoading: "Loading statistics…",
       statsPartial: "Some metrics are unavailable.",
       statsUnavailable: "Statistics are currently unavailable.",
-      downloadExtension: "Download Chrome extension",
 
       announcePending: "Waiting for the server’s result.",
       announceDone: "Scan result: {verdict}",

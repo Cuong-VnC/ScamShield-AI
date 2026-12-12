@@ -11,24 +11,22 @@
   let submitting = false, failureKey = null, lastReceiptId = null;
   const failMsg = $("#reportFail");
 
-  const PHISHING = "Website giả mạo / đánh cắp đăng nhập";
-  const CATEGORIES = [PHISHING, ...SCAM_TYPES, "Khác"];
   function categoryLabel(value) {
-    if (value === PHISHING) return Language.t("cat_phishing");
-    if (value === "Khác") return Language.t("cat_other");
+    if (value === PHISHING_REPORT_CATEGORY) return Language.t("cat_phishing");
+    if (value === OTHER_REPORT_CATEGORY) return Language.t("cat_other");
     return Language.scamType(value);
   }
 
   function renderCategories() {
     const selected = catEl.value;
-    const options = CATEGORIES.map((value) => {
+    const options = REPORT_CATEGORIES.map((value) => {
       const option = document.createElement("option");
       option.value = value;
       option.textContent = categoryLabel(value);
       return option;
     });
     catEl.replaceChildren(...options);
-    if (CATEGORIES.includes(selected)) catEl.value = selected;
+    if (REPORT_CATEGORIES.includes(selected)) catEl.value = selected;
   }
 
   function renderSavedReports() {

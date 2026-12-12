@@ -734,7 +734,6 @@ span[data-icon] { display: inline-flex; align-items: center; justify-content: ce
   .scan-input { min-height: 54px; padding: 0 14px; }
   .scan-input input { min-height: 50px; height: auto; padding-block: 10px; font-size: max(16px, 1rem); }
   .btn-scan { width: 100%; min-width: 0; min-height: 52px; }
-  .extension-download { width: min(100%, 360px); white-space: normal; text-align: center; }
   .hero-ticks { width: 100%; flex-direction: column; align-items: flex-start; gap: 8px; margin-top: 18px; padding-inline: 2px; font-size: .88rem; }
   .tick { width: 20px; height: 20px; flex: none; }
   .stats { gap: clamp(8px, 2.5vw, 12px); margin-top: 28px; }
@@ -834,9 +833,6 @@ span[data-icon] { display: inline-flex; align-items: center; justify-content: ce
   html { scroll-behavior: auto; }
   .js .reveal { opacity: 1; transform: none; }
   .radar .sweep, .radar .blip { display: none; }
-}
-.extension-download {
-  margin-top: 14px;
 }
 [data-action="load-domain"] {
   margin-top: 16px;

@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Quản trị – ScamShield-AI</title>
-  <meta name="description" content="Quản trị báo cáo, quy tắc URL và lịch sử quét ScamShield-AI.">
+  <meta name="description" content="Quản trị báo cáo và xem thống kê ScamShield-AI.">
   <meta name="theme-color" content="#0b1533">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M16 2 4 7v8c0 7.5 5.1 13.4 12 15 6.9-1.6 12-7.5 12-15V7L16 2z' fill='%231e40af'/%3E%3Ccircle cx='16' cy='15' r='3' fill='%23fff'/%3E%3C/svg%3E">
   <script>document.documentElement.classList.add("js");try{var l=localStorage.getItem("scamshield_language");if(l==="en"||l==="vi")document.documentElement.lang=l}catch(e){}</script>
@@ -12,7 +12,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="css/style.css">
-  <link rel="stylesheet" href="css/admin-live.css">
+  <link rel="stylesheet" href="css/admin-live.css?v=4">
 </head>
 <body data-page="admin">
 <header id="site-header"></header>
@@ -33,56 +33,48 @@
   <div id="adminDashboard" hidden>
     <section class="page-hero"><div class="hero-grid" aria-hidden="true"></div><div class="container page-hero-inner">
       <p class="admin-eyebrow">KHU VỰC QUẢN TRỊ</p><h1>Quản trị ScamShield</h1>
-      <p class="hero-lead">Xử lý báo cáo, quản lý quy tắc URL và theo dõi hoạt động quét.</p>
+      <p class="hero-lead">Xử lý báo cáo từ người dùng và xem thống kê hoạt động.</p>
     </div></section>
     <section class="section admin-section"><div class="container">
       <p id="adminMessage" class="live-message" role="status" hidden></p>
       <div class="live-topbar"><nav class="live-tabs" aria-label="Chức năng quản trị">
         <button class="is-active" type="button" data-tab="reports" aria-current="page">Báo cáo</button>
-        <button type="button" data-tab="rules">Blacklist / Whitelist</button>
-        <button type="button" data-tab="scans">Lịch sử quét</button>
         <button type="button" data-tab="overview">Thống kê</button>
       </nav><button id="adminReload" class="btn btn-ghost btn-sm" type="button">Làm mới</button></div>
       <p id="adminLoading" role="status" hidden>Đang tải dữ liệu…</p>
       <section id="panel-reports" aria-labelledby="reportsTitle">
         <div class="admin-toolbar"><div><h2 id="reportsTitle">Báo cáo từ Client</h2><p class="live-muted">Báo cáo được gửi lên hệ thống; quyết định duyệt được lưu ngay.</p></div>
-          <div class="admin-filters"><label for="reportStatus">Trạng thái</label><select id="reportStatus"><option value="">Tất cả</option><option value="pending">Chờ duyệt</option><option value="reviewed">Đã duyệt blacklist</option><option value="rejected">Đã từ chối</option></select></div>
+          <div class="admin-filters">
+            <label for="reportStatus">Trạng thái</label>
+            <select id="reportStatus">
+              <option value="">Tất cả</option>
+              <option value="pending">Chờ duyệt</option>
+              <option value="reviewed">Đã duyệt</option>
+              <option value="rejected">Đã từ chối</option>
+            </select>
+          </div>
         </div><div id="adminReports" class="admin-report-list" aria-live="polite"></div>
       </section>
-      <section id="panel-rules" aria-labelledby="rulesTitle" hidden>
-        <div class="admin-toolbar"><div><h2 id="rulesTitle">Blacklist / Whitelist</h2><p class="live-muted">Quy tắc áp dụng cho URL cụ thể. Ngừng áp dụng sẽ giữ lại bản ghi.</p></div><button id="newRule" class="btn btn-primary btn-sm" type="button">Thêm quy tắc</button></div>
-        <div class="live-filters"><label>Loại quy tắc<select id="ruleVerdict"><option value="">Tất cả</option><option value="blacklist">Blacklist</option><option value="whitelist">Whitelist</option></select></label><label>Trạng thái<select id="ruleActive"><option value="true">Đang áp dụng</option><option value="false">Đã ngừng</option></select></label></div>
-        <div id="adminRules" class="admin-report-list" aria-live="polite"></div>
+      <section id="panel-overview" aria-labelledby="overviewTitle" hidden>
+        <h2 id="overviewTitle">Thống kê hoạt động</h2>
+        <p class="live-muted">Các thanh dùng chung thang đo trong từng nhóm.</p>
+        <ul id="adminStats" class="stats-charts" role="list"></ul>
+        <p id="rulesState" class="live-muted"></p>
       </section>
-      <section id="panel-scans" aria-labelledby="scansTitle" hidden>
-        <div class="admin-toolbar"><div><h2 id="scansTitle">Lịch sử quét trên hệ thống</h2><p class="live-muted">Chỉ hiển thị các lượt quét backend đã ghi nhận, độc lập với lịch sử trình duyệt Client.</p></div></div>
-        <form id="scanFilters" class="live-filters"><label>Kết quả<select id="scanStatus"><option value="">Tất cả</option><option>Safe</option><option>Phishing</option><option>Error</option><option>DomainNotFound</option></select></label><label>Từ ngày (UTC)<input id="scanSince" type="date"></label><label>Đến ngày (UTC)<input id="scanUntil" type="date"></label><button type="submit" class="btn btn-ghost btn-sm">Lọc lịch sử</button></form>
-        <div id="adminScans" class="admin-report-list" aria-live="polite"></div>
-      </section>
-      <section id="panel-overview" aria-labelledby="overviewTitle" hidden><h2 id="overviewTitle">Thống kê hoạt động</h2><p class="live-muted">Số liệu thực tế từ báo cáo, quy tắc và log quét đã lưu.</p><ul id="adminStats" class="admin-stats live-stats"></ul><p id="rulesState" class="live-muted"></p></section>
       <div id="adminPagination" class="live-pagination"><button id="pagePrev" class="btn btn-ghost btn-sm" type="button">Trang trước</button><span id="pageInfo"></span><button id="pageNext" class="btn btn-ghost btn-sm" type="button">Trang sau</button></div>
     </div></section>
   </div>
 </main>
-<dialog id="ruleDialog" class="live-dialog"><form id="ruleForm">
-  <h2 id="ruleDialogTitle">Thêm quy tắc</h2>
-  <label>URL<input id="editUrl" required maxlength="2048" placeholder="https://example.com/login"></label>
-  <label>Loại quy tắc<select id="editVerdict"><option value="blacklist">Blacklist — độc hại</option><option value="whitelist">Whitelist — an toàn</option></select></label>
-  <label>Lý do<textarea id="editReason" required minlength="3" maxlength="1000" rows="3"></textarea></label>
-  <label id="editActiveWrap" class="live-check"><input id="editActive" type="checkbox">Đang áp dụng</label>
-  <p id="ruleFormError" class="admin-error" role="alert" hidden></p>
-  <div class="live-dialog-actions"><button type="button" class="btn btn-ghost btn-sm" data-close="ruleDialog">Hủy</button><button type="submit" class="btn btn-primary btn-sm">Lưu quy tắc</button></div>
-</form></dialog>
 <dialog id="reviewDialog" class="live-dialog"><form id="reviewForm">
-  <h2>Duyệt báo cáo</h2><p id="reviewUrl" class="mono live-url"></p><p id="reviewReason"></p>
+  <h2>Duyệt báo cáo</h2><p id="reviewUrl" class="mono live-url"></p><div id="reviewReason"></div>
   <label>Quyết định<select id="reviewDecision"><option value="blacklist">Duyệt và đưa vào blacklist</option><option value="reject">Từ chối báo cáo</option></select></label>
   <label>Ghi chú quản trị<textarea id="reviewNote" maxlength="2000" rows="4"></textarea></label>
   <p class="live-muted">Duyệt blacklist tạo quy tắc độc hại cho URL này. Từ chối báo cáo không tạo whitelist.</p>
   <p id="reviewFormError" class="admin-error" role="alert" hidden></p>
   <div class="live-dialog-actions"><button type="button" class="btn btn-ghost btn-sm" data-close="reviewDialog">Hủy</button><button type="submit" class="btn btn-primary btn-sm">Lưu quyết định</button></div>
 </form></dialog>
-<dialog id="scanDialog" class="live-dialog live-dialog-wide"><h2>Chi tiết lượt quét</h2><pre id="scanDetail"></pre><button type="button" class="btn btn-ghost btn-sm" data-close="scanDialog">Đóng</button></dialog>
 <footer id="site-footer"></footer>
 <script src="js/dictionaries.js"></script><script src="js/url-analyzer.js"></script><script src="js/api.js"></script><script src="js/language.js"></script><script src="js/common.js"></script>
-<script src="js/admin-config.js"></script><script src="js/admin-api.js"></script><script src="js/admin.js"></script>
+<script src="js/report-categories.js?v=2"></script>
+<script src="js/admin-config.js"></script><script src="js/admin-api.js"></script><script src="js/admin.js?v=4"></script>
 </body></html>
