@@ -125,10 +125,25 @@ def domain_info(url: str = ""):
 
 def _analyze_client_target(target: Target, request: Request, store: SupabaseStore) -> dict:
     urls = tuple(dict.fromkeys((*target.lookup_urls, dataset_url(target.url))))
-    dataset = lookup_url(store, urls)
+    database_fallback = False
+    try:
+        dataset = lookup_url(store, urls)
+    except ApiError as exc:
+        if exc.code != "DATASET_UNAVAILABLE":
+            raise
+        log_failure("dataset_lookup_failed_using_ai", exc)
+        dataset = None
+        database_fallback = True
     if dataset is not None:
         return _dataset_verdict(target.input_url, dataset)
 
+    result = _analyze_model_target(target, request)
+    if database_fallback:
+        result["database_fallback"] = True
+    return result
+
+
+def _analyze_model_target(target: Target, request: Request) -> dict:
     dns_result = resolve_dns(target.host)
     _require_public_target(target.host, dns_result)
     info = get_domain_info(target.url, dns_result=dns_result)
@@ -171,7 +186,7 @@ def _analyze_client_target(target: Target, request: Request, store: SupabaseStor
 def predict(body: URLRequest, request: Request, store: SupabaseStore = Depends(get_store)):
     with analysis_slot():
         target = parse_target(body.url)
-        # Read the two datasets directly. A failed lookup is not a dataset miss.
+        # Read datasets directly; use AI when datasets cannot be reached or read.
         # Preserve URL spelling/case for exact matching and model inference.
         # Scan history stays in the browser; scanning never writes a server log.
         return _analyze_client_target(target, request, store)

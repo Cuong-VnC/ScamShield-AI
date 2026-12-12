@@ -32,7 +32,6 @@ class SupabaseStore:
             raise ApiError(503, "Supabase is temporarily unavailable", "STORAGE_UNAVAILABLE") from None
         if response.status_code >= 400:
             if path in {"/rest/v1/rpc/scamshield_review_report", "/rest/v1/rpc/scamshield_review_report_datasets",
-                        "/rest/v1/rpc/scamshield_dataset_mutate", "/rest/v1/rpc/scamshield_dataset_list",
                         "/rest/v1/rpc/scamshield_admin_dataset_stats"}:
                 try:
                     message = response.json().get("message", "")
