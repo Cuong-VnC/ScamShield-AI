@@ -2,11 +2,16 @@
 from typing import Literal
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, Query, Response
+from fastapi import APIRouter, Depends, Query, Request, Response
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from backend.admin.auth import admin_session, require_admin
+from backend.admin.login_guard import (
+    check_login_allowed, record_login_failure, record_login_success,
+)
 from backend.shared.supabase_store import get_store
+from backend.shared.turnstile import verify_turnstile
+from backend.src.api_protection import ApiError
 
 router = APIRouter(prefix="/api/admin", tags=["Admin"])
 REPORTS = "scamshield_reports"
@@ -24,6 +29,8 @@ class Input(BaseModel):
 class Login(Input):
     email: str = Field(min_length=3, max_length=254, pattern=r"^[^\s@]+@[^\s@]+\.[^\s@]+$")
     password: str = Field(min_length=1, max_length=128)
+    # Token Cloudflare Turnstile; bắt buộc khi backend đã đặt TURNSTILE_SECRET_KEY.
+    captcha_token: str | None = Field(default=None, max_length=4096)
 
 
 class Refresh(Input):
@@ -41,10 +48,24 @@ def page_result(store, table, page, size, filters=None):
 
 
 @router.post("/auth/login")
-def login(body: Login, response: Response, store=Depends(get_store)):
+def login(body: Login, request: Request, response: Response, store=Depends(get_store)):
     response.headers["Cache-Control"] = "no-store"
-    return admin_session(store.auth("POST", "token", params={"grant_type": "password"},
-                                    payload={"email": body.email, "password": body.password}), store)
+    # Ba lớp chống brute-force (S-3): khóa tạm theo (IP, email) -> Turnstile
+    # -> Supabase Auth. Kiểm tra khóa trước để không tiêu token captcha khi
+    # đang bị khóa; chỉ đếm lần sai khi Supabase từ chối thông tin đăng nhập
+    # (AUTH_FAILED), lỗi hạ tầng 503 không tính là sai mật khẩu.
+    check_login_allowed(request, body.email)
+    verify_turnstile(body.captcha_token, request)
+    try:
+        session = admin_session(store.auth("POST", "token", params={"grant_type": "password"},
+                                           payload={"email": body.email,
+                                                    "password": body.password}), store)
+    except ApiError as exc:
+        if exc.code == "AUTH_FAILED":
+            record_login_failure(request, body.email)
+        raise
+    record_login_success(request, body.email)
+    return session
 
 
 @router.post("/auth/refresh")
