@@ -11,10 +11,11 @@ from time import monotonic
 from urllib.parse import urlsplit
 
 from fastapi import APIRouter, Depends, Request
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from backend.shared.supabase_store import SupabaseStore, get_store
 from backend.shared.dataset_urls import dataset_url
+from backend.shared.turnstile import verify_turnstile
 from backend.src.api_protection import ApiError, analysis_slot, log_failure
 from backend.src.dataset_store import Dataset, lookup_url
 from backend.src.domain_info import get_domain_info, resolve_dns
@@ -33,6 +34,8 @@ _FORBIDDEN = re.compile(r"[\s\\<>\"']")
 
 class URLRequest(BaseModel):
     url: str
+    # Same request field/limit as Admin login and public reports.
+    captcha_token: str | None = Field(default=None, max_length=4096)
 
 
 @dataclass(frozen=True)
@@ -249,6 +252,8 @@ _predict_cache = _PredictCache()
 def predict(body: URLRequest, request: Request, store: SupabaseStore = Depends(get_store)):
     # Validate + chặn SSRF trước, kể cả khi kết quả lấy từ cache.
     target = parse_target(body.url)
+    # A cache hit must not bypass the shared anti-bot check.
+    verify_turnstile(body.captcha_token, request)
     cached = _predict_cache.get(target.url)
     if cached is not None:
         # Giữ nguyên cách viết URL của lượt hỏi này; shape response không đổi.
