@@ -43,6 +43,16 @@
     if (!val.trim()) { showFieldError(true); input.focus(); return; }
     showFieldError(false);
 
+    // Require a fresh Cloudflare response for submit, retry and history rescans.
+    const captchaError = $("#scanCaptchaError");
+    if (!form.querySelector('[name="cf-turnstile-response"]')?.value) {
+      captchaError.hidden = false;
+      captchaError.textContent = Language.t("scanCaptchaRequired");
+      form.querySelector("[data-turnstile]")?.scrollIntoView({ block: "nearest" });
+      return;
+    }
+    captchaError.hidden = true;
+
     const seq = ++scanSeq;
     let scrolled = false;
     const show = (r) => {
