@@ -105,7 +105,6 @@
           <span class="h-url mono" title="${esc(shownUrl)}">${esc(shownUrl)}</span>
           <span class="h-meta">
             <b class="h-verdict ${level}">${esc(Language.t(verdict))}</b>
-            <span>${esc(prediction ? Language.t("chipSource", { src: Language.source(x.source) }) : Language.t("historyUnverified"))}</span>
             ${valid ? `<time datetime="${d.toISOString()}">${esc(time)}</time>` : ""}
           </span>
         </span>
