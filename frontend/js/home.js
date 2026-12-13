@@ -6,6 +6,7 @@
   let busy = false;
   let verifying = false;
   let verifiedScan = null;
+  let reloadTurnstile = false;
 
   const input = $("#checkInput");
   const form = $("#checkForm");
@@ -17,16 +18,26 @@
   const captchaPanel = $("#scanCaptchaPanel");
   const captchaWidget = $("#scanCaptchaWidget");
   const captchaStatus = $("#scanCaptchaError");
-  input.addEventListener("input", () => { verifiedScan = null; });
+  let captchaStatusKey = '';
+  function showCaptchaStatus(key = '', ready = false) {
+    captchaStatusKey = key;
+    captchaStatus.hidden = !key;
+    captchaStatus.textContent = key ? Language.t(key) : '';
+    captchaStatus.classList.toggle('is-ready', ready);
+  }
+  input.addEventListener("input", () => { verifiedScan = null; showCaptchaStatus(); });
   captchaWidget.addEventListener("turnstile-status", event => {
-    if (event.detail?.status !== 'success') verifiedScan = null;
+    if (event.detail?.status !== 'success') {
+      if (verifiedScan) showCaptchaStatus('scanCaptchaRetry');
+      verifiedScan = null;
+    }
   });
 
   function requestScanVerification() {
     return new Promise(resolve => {
       let settled = false;
       let timeout;
-      function finish(token) {
+      function finish(token, failed = false) {
         if (settled) return;
         settled = true;
         clearTimeout(timeout);
@@ -34,25 +45,30 @@
         input.removeEventListener("input", onCancel);
         captchaPanel.hidden = true;
         if (!token) window.resetTurnstileWidgets?.();
+        if (failed) {
+          reloadTurnstile = !window.turnstile;
+          showCaptchaStatus('scanCaptchaRetry');
+        }
         resolve(token);
       }
       function onCancel() { finish(null); }
       function onStatus(event) {
         if (event.detail?.status === 'success' && event.detail.token) finish(event.detail.token);
-        else captchaStatus.textContent = Language.t("scanCaptchaRetry");
+        else finish(null, true);
       }
-      captchaStatus.textContent = '';
+      showCaptchaStatus();
       captchaWidget.addEventListener("turnstile-status", onStatus);
       input.addEventListener("input", onCancel);
       try {
         captchaPanel.hidden = false;
         captchaPanel.scrollIntoView({block: "nearest"});
-        window.resetTurnstileWidgets?.();
-        window.renderTurnstileWidgets?.();
         timeout = setTimeout(() => {
-          if (!settled && !captchaWidget.dataset.turnstileRendered) captchaStatus.textContent = Language.t("scanCaptchaRetry");
+          if (!settled && !captchaWidget.dataset.turnstileRendered) finish(null, true);
         }, 20000);
-      } catch { finish(null); }
+        window.resetTurnstileWidgets?.();
+        window.renderTurnstileWidgets?.({reloadScript: reloadTurnstile});
+        reloadTurnstile = false;
+      } catch { finish(null, true); }
     });
   }
 
@@ -95,13 +111,14 @@
       finally { verifying = false; }
       if (token && input.value === val) {
         verifiedScan = {url: val, token, expiresAt: Date.now() + 240000};
-        announce(Language.t("scanCaptchaReady"));
+        showCaptchaStatus('scanCaptchaReady', true);
         btn.focus({preventScroll:true});
       }
       return;
     }
     const captchaToken = verifiedScan.token;
     verifiedScan = null;
+    showCaptchaStatus();
 
     const seq = ++scanSeq;
     let scrolled = false;
@@ -328,6 +345,7 @@
 
   // Đổi ngôn ngữ: vẽ lại kết quả, số liệu, lịch sử và nhãn nút.
   Language.onChange(() => {
+    if (captchaStatusKey) showCaptchaStatus(captchaStatusKey, captchaStatusKey === 'scanCaptchaReady');
     if (lastScan) renderScanResult(box, lastScan.r, lastScan.value);
     renderHistory();
     $("#scanBtnLabel").textContent = Language.t(busy ? "scanBusy" : "scanBtn");
