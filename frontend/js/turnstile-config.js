@@ -24,23 +24,15 @@ window.TURNSTILE_SITEKEY = "0x4AAAAAAGtFPQnwxe0NO0Qo";
       return;
     }
     boxes.forEach(function (box) {
-      if (box.dataset.turnstileDeferred && box.closest('[hidden]')) return;
       if (box.dataset.turnstileRendered) return;
       box.dataset.turnstileRendered = "1";
       try {
         widgetIds.push(window.turnstile.render(box, {
           sitekey: window.TURNSTILE_SITEKEY,
-          theme: box.dataset.turnstileTheme || "auto",
-          size: box.dataset.turnstileSize === "responsive" && box.clientWidth < 300 ? "compact" : "normal",
+          theme: "auto",
           language: document.documentElement.lang === "en" ? "en" : "vi",
-          callback: function (token) { box.dispatchEvent(new CustomEvent('turnstile-status', {detail:{status:'success',token:token}})); },
-          'error-callback': function () { box.dispatchEvent(new CustomEvent('turnstile-status', {detail:{status:'error'}})); },
-          'expired-callback': function () { box.dispatchEvent(new CustomEvent('turnstile-status', {detail:{status:'expired'}})); },
         }));
-      } catch (e) {
-        delete box.dataset.turnstileRendered;
-        box.dispatchEvent(new CustomEvent('turnstile-status', {detail:{status:'error'}}));
-      }
+      } catch (e) { /* widget lỗi thì form vẫn gửi được, backend quyết định */ }
     });
   }
 
@@ -52,11 +44,6 @@ window.TURNSTILE_SITEKEY = "0x4AAAAAAGtFPQnwxe0NO0Qo";
       if (widgetIds.length) widgetIds.forEach(function (id) { window.turnstile.reset(id); });
       else window.turnstile.reset();
     } catch (e) { /* không có widget thì thôi */ }
-  };
-
-  window.renderTurnstileWidgets = function () {
-    deadline = Date.now() + 15000;
-    renderAll();
   };
 
   if (document.readyState === "loading") {

@@ -25,12 +25,12 @@ function mergeAiResult(r, ai) {
   return { ...r, ai, aiState: "ok", level, score };
 }
 
-async function analyzeUrlWithAi(input, onPartial, captchaToken) {
+async function analyzeUrlWithAi(input, onPartial) {
   const r = analyzeUrl(input);
   if (r.aiState !== "pending") return r;
   onPartial?.(r);
   try {
-    captchaToken = captchaToken ?? document.querySelector('[name="cf-turnstile-response"]')?.value ?? '';
+    const captchaToken=document.querySelector('[name="cf-turnstile-response"]')?.value||'';
     return mergeAiResult(r, await AiApi.predict(r.parsed.requestUrl, captchaToken));
   } catch (e) {
     return { ...r, aiState: "fail", aiErrorCode: e.code,

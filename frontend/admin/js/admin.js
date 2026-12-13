@@ -94,21 +94,12 @@
   function renderStats(data) {
     if (!data || typeof data !== 'object' || Array.isArray(data)) throw {code:'INVALID_RESPONSE'};
     const datasetStats = typeof data.dataset_management_enabled === 'boolean' || 'total_urls' in data;
-    const counts = [data.reports, data.pending_reports, data.reviewed_reports];
-    const rejected = counts.every(value => Number.isSafeInteger(value) && value >= 0)
-      && data.pending_reports + data.reviewed_reports <= data.reports
-      ? data.reports - data.pending_reports - data.reviewed_reports : null;
-    data = {...data, rejected_reports: rejected};
     const reportCounts = [
       ['reports', 'Tổng báo cáo'],
       ['pending_reports', 'Chờ duyệt', 'is-warning'],
     ];
     const groups = datasetStats ? [
-      ['reports', 'Xử lý báo cáo', [
-        ['pending_reports', 'Chờ duyệt', 'is-warning'],
-        ['reviewed_reports', 'Đã duyệt', 'is-positive'],
-        ['rejected_reports', 'Đã từ chối', 'is-danger'],
-      ]],
+      ['reports', 'Báo cáo', [...reportCounts, ['reviewed_reports', 'Đã duyệt', 'is-positive']]],
       ['rules', 'Dữ liệu URL', [
         ['total_urls', 'Tổng URL'],
         ['blacklist', 'URL độc hại', 'is-danger'],
@@ -138,43 +129,9 @@
     stats.innerHTML = groups.map(([group, title, fields]) => {
       const metrics = fields.map(([key, label, tone = '']) => {
         const count = data[key];
-        const value = Number.isSafeInteger(count) && count >= 0 ? count : null;
+        const value = Number.isFinite(count) && count >= 0 ? count : null;
         return { label, tone, value };
       });
-      if (datasetStats && (group === 'rules' || group === 'reports')) {
-        const isReports = group === 'reports';
-        const total = isReports
-          ? (Number.isSafeInteger(data.reports) && data.reports >= 0 ? data.reports : null)
-          : metrics[0].value;
-        const parts = isReports ? metrics : metrics.slice(1);
-        const colors = isReports ? ['sky', 'royal', 'lavender'] : ['royal', 'sky'];
-        const complete = total !== null && parts.every(({value}) => value !== null)
-          && parts.reduce((sum, {value}) => sum + value, 0) === total;
-        const ratio = value => new Intl.NumberFormat('vi-VN', {style:'percent', maximumFractionDigits:2}).format(value / total);
-        let boundary = 0;
-        const stops = complete && total > 0 ? parts.map(({value}, index) => {
-          const start = boundary;
-          boundary += value / total * 100;
-          return `var(--chart-${colors[index]}) ${start}% ${index === parts.length - 1 ? 100 : boundary}%`;
-        }).join(',') : '';
-        const slices = complete && total > 0
-          ? `background:conic-gradient(${stops})` : '';
-        const description = !complete ? 'Chưa đủ số liệu để tính tỷ lệ.' : total === 0
-          ? (isReports ? 'Chưa có báo cáo.' : 'Chưa có URL trong dữ liệu.')
-          : parts.map(({label,value}) => `${label}: ${ratio(value)}.`).join(' ');
-        return `<li class="stats-chart" data-group="${group}">
-          <h3>${isReports ? 'Xử lý báo cáo' : 'Phân loại URL'}</h3><p class="stats-chart-caption">${isReports ? 'Theo dõi tỷ lệ báo cáo đang chờ và đã xử lý.' : 'Tỷ lệ URL độc hại và an toàn trong dữ liệu.'}</p>
-          <div class="stats-donut-layout">
-            <div class="stats-donut" style="${slices}" role="img" aria-label="${esc(description)}">
-              <div class="stats-donut-center" aria-hidden="true"><strong>${total === null ? '—' : esc(format.format(total))}</strong><span>${isReports ? 'Tổng báo cáo' : 'Tổng URL'}</span></div>
-            </div>
-            <ul class="stats-legend">
-              ${parts.map(({value,label},index)=>`<li><span class="stats-legend-dot ${colors[index]}" aria-hidden="true"></span><span>${label}<strong>${value === null ? '—' : esc(format.format(value))}</strong></span><b>${complete && total > 0 ? esc(ratio(value)) : '—'}</b></li>`).join('')}
-            </ul>
-          </div>
-          ${!complete || total === 0 ? `<p class="stats-chart-caption" role="status">${esc(description)}</p>` : ''}
-        </li>`;
-      }
       const max = Math.max(1, ...metrics.map(({ value }) => value ?? 0));
       const rows = metrics.map(({ label, tone, value }) => {
         const unavailable = value === null;
@@ -182,17 +139,16 @@
           ? '<span aria-hidden="true">—</span><span class="sr-only">Chưa có số liệu</span>'
           : esc(format.format(value));
         const bar = unavailable ? '' : `<span class="stats-chart-fill ${tone}" style="--bar-size:${(value / max) * 100}%"></span>`;
-        return `<li class="stats-column">
-          <strong class="stats-column-value">${count}</strong>
+        return `<li>
+          <div class="stats-chart-row"><span>${label}</span><strong>${count}</strong></div>
           <span class="stats-chart-track${unavailable ? ' is-unavailable' : ''}" aria-hidden="true">${bar}</span>
-          <span class="stats-column-label">${label}</span>
         </li>`;
       }).join('');
       const scale = metrics.some(({ value }) => value !== null)
         ? `<div class="stats-chart-scale" aria-hidden="true"><span>0</span><span>${esc(format.format(max))}</span></div>`
         : '';
       return `<li class="stats-chart" data-group="${group}">
-        <h3>${title}</h3><p class="stats-chart-caption">${group === 'reports' ? `Tổng báo cáo: <strong>${Number.isSafeInteger(data.reports) && data.reports >= 0 ? esc(format.format(data.reports)) : '—'}</strong> · Phân chia theo trạng thái xử lý.` : 'Chiều cao cột thể hiện số lượng; con số chính xác nằm trên mỗi cột.'}</p>
+        <h3>${title}</h3>
         <ul class="stats-chart-values" role="list">${rows}</ul>
         ${scale}
       </li>`;
