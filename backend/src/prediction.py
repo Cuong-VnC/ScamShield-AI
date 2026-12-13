@@ -1,8 +1,13 @@
 """Public URL analysis and its exact dataset lookup."""
 
+import copy
 import logging
+import os
 import re
+from collections import OrderedDict
 from dataclasses import dataclass
+from threading import Lock
+from time import monotonic
 from urllib.parse import urlsplit
 
 from fastapi import APIRouter, Depends, Request
@@ -182,11 +187,78 @@ def _analyze_model_target(target: Target, request: Request) -> dict:
         raise ApiError(500, "Internal server error", "INTERNAL_ERROR") from None
 
 
+class _PredictCache:
+    """Cache kết quả phân tích ngắn hạn trong bộ nhớ của từng process (S-2/§9).
+
+    Khóa theo URL đã chuẩn hoá (target.url). Chỉ lưu kết quả thành công và
+    không có database_fallback; trả bản sao sâu để caller sửa kết quả không
+    làm bẩn cache. TTL đọc từ PREDICT_CACHE_TTL_SECONDS (mặc định 600 giây,
+    đặt 0 để tắt), tối đa PREDICT_CACHE_MAX_ENTRIES entry (mặc định 512, LRU).
+    Cache theo process: nhiều instance không chia sẻ, restart là mất; kết quả
+    kèm domain_info có thể cũ tối đa bằng TTL.
+    """
+
+    def __init__(self):
+        self._entries = OrderedDict()
+        self._lock = Lock()
+
+    @staticmethod
+    def _ttl():
+        try:
+            return max(0.0, float(os.getenv("PREDICT_CACHE_TTL_SECONDS", "600")))
+        except ValueError:
+            return 600.0
+
+    @staticmethod
+    def _max_entries():
+        try:
+            return max(1, min(8192, int(os.getenv("PREDICT_CACHE_MAX_ENTRIES", "512"))))
+        except ValueError:
+            return 512
+
+    def get(self, key):
+        if self._ttl() <= 0:
+            return None
+        now = monotonic()
+        with self._lock:
+            entry = self._entries.get(key)
+            if entry is None:
+                return None
+            expires_at, value = entry
+            if expires_at <= now:
+                del self._entries[key]
+                return None
+            self._entries.move_to_end(key)
+            return copy.deepcopy(value)
+
+    def put(self, key, value):
+        ttl = self._ttl()
+        if ttl <= 0:
+            return
+        with self._lock:
+            self._entries[key] = (monotonic() + ttl, copy.deepcopy(value))
+            self._entries.move_to_end(key)
+            while len(self._entries) > self._max_entries():
+                self._entries.popitem(last=False)
+
+
+_predict_cache = _PredictCache()
+
+
 @router.post("/predict")
 def predict(body: URLRequest, request: Request, store: SupabaseStore = Depends(get_store)):
+    # Validate + chặn SSRF trước, kể cả khi kết quả lấy từ cache.
+    target = parse_target(body.url)
+    cached = _predict_cache.get(target.url)
+    if cached is not None:
+        # Giữ nguyên cách viết URL của lượt hỏi này; shape response không đổi.
+        cached["url"] = target.input_url
+        return cached
     with analysis_slot():
-        target = parse_target(body.url)
         # Read datasets directly; use AI when datasets cannot be reached or read.
         # Preserve URL spelling/case for exact matching and model inference.
         # Scan history stays in the browser; scanning never writes a server log.
-        return _analyze_client_target(target, request, store)
+        result = _analyze_client_target(target, request, store)
+    if not result.get("database_fallback"):
+        _predict_cache.put(target.url, result)
+    return result
