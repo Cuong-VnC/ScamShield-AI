@@ -29,7 +29,77 @@
     });
     catEl.replaceChildren(...options);
     if (CATEGORIES.includes(selected)) catEl.value = selected;
+    renderCategoryList();
   }
+
+  // ---------- Ô chọn tuỳ biến (thay popup gốc của trình duyệt, vốn tràn khỏi màn hình hẹp) ----------
+  const catBox = $("#rfCategoryBox");
+  const catBtn = $("#rfCategoryBtn");
+  const catList = $("#rfCategoryList");
+  const catOptions = () => Array.from(catList.children);
+
+  function renderCategoryList() {
+    $(".select-value", catBtn).textContent = categoryLabel(catEl.value);
+    catList.replaceChildren(...CATEGORIES.map((value) => {
+      const item = document.createElement("li");
+      item.className = "select-option";
+      item.setAttribute("role", "option");
+      item.setAttribute("aria-selected", String(value === catEl.value));
+      item.tabIndex = -1;
+      item.dataset.value = value;
+      item.textContent = categoryLabel(value);
+      return item;
+    }));
+  }
+  function closeCategories(refocus) {
+    if (catList.hidden) return;
+    catList.hidden = true;
+    catBtn.setAttribute("aria-expanded", "false");
+    if (refocus) catBtn.focus();
+  }
+  function openCategories() {
+    if (catBtn.disabled) return;
+    catList.hidden = false;
+    catList.classList.remove("is-up");
+    catBtn.setAttribute("aria-expanded", "true");
+    // Lật lên trên nếu phía dưới không đủ chỗ mà phía trên rộng hơn.
+    const btnRect = catBtn.getBoundingClientRect();
+    const below = innerHeight - btnRect.bottom, above = btnRect.top;
+    if (below < catList.offsetHeight + 12 && above > below) catList.classList.add("is-up");
+    const current = catOptions().find((o) => o.dataset.value === catEl.value) || catList.firstElementChild;
+    current?.focus({ preventScroll: true });
+    current?.scrollIntoView({ block: "nearest" });
+  }
+  function chooseCategory(value) {
+    catEl.value = value;
+    renderCategoryList();
+    closeCategories(true);
+    if (errors.desc) validate("desc");
+  }
+
+  catBtn.addEventListener("click", () => (catList.hidden ? openCategories() : closeCategories(false)));
+  catBtn.addEventListener("keydown", (e) => {
+    if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); openCategories(); }
+  });
+  catList.addEventListener("click", (e) => {
+    const option = e.target.closest(".select-option");
+    if (option) chooseCategory(option.dataset.value);
+  });
+  catList.addEventListener("keydown", (e) => {
+    const options = catOptions();
+    const index = options.indexOf(document.activeElement);
+    let next = null;
+    if (e.key === "ArrowDown") next = options[Math.min(index + 1, options.length - 1)];
+    else if (e.key === "ArrowUp") next = options[Math.max(index - 1, 0)];
+    else if (e.key === "Home") next = options[0];
+    else if (e.key === "End") next = options[options.length - 1];
+    else if (e.key === "Enter" || e.key === " ") { e.preventDefault(); if (index >= 0) chooseCategory(options[index].dataset.value); return; }
+    else if (e.key === "Escape") { e.preventDefault(); closeCategories(true); return; }
+    else if (e.key === "Tab") { closeCategories(false); return; }
+    if (next) { e.preventDefault(); next.focus(); }
+  });
+  document.addEventListener("pointerdown", (e) => { if (!catBox.contains(e.target)) closeCategories(false); });
+  catBox.addEventListener("focusout", (e) => { if (e.relatedTarget && !catBox.contains(e.relatedTarget)) closeCategories(false); });
 
   function renderSavedReports() {
     const saved = getReports();
@@ -110,7 +180,7 @@
     const reason=category+"\n"+desc;
     const button=form.querySelector('button[type="submit"]');
     submitting=true;button.disabled=true;form.setAttribute('aria-busy','true');
-    for(const control of [urlEl,catEl,descEl,commitEl])control.disabled=true;
+    for(const control of [urlEl,catEl,catBtn,descEl,commitEl])control.disabled=true;
     const buttonLabel=button.querySelector('[data-i18n]');
     buttonLabel.removeAttribute('data-i18n');buttonLabel.textContent=Language.t('rfSending');
     try {
@@ -130,7 +200,7 @@
         error.status===400||error.status===422?'rfInvalidRequest':'rfSendFail');
     } finally {
       submitting=false;button.disabled=false;form.removeAttribute('aria-busy');
-      for(const control of [urlEl,catEl,descEl,commitEl])control.disabled=false;
+      for(const control of [urlEl,catEl,catBtn,descEl,commitEl])control.disabled=false;
       buttonLabel.setAttribute('data-i18n','rfSubmit');buttonLabel.textContent=Language.t('rfSubmit');
     }
   });

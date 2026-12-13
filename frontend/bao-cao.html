@@ -50,8 +50,13 @@
           </div>
 
           <div class="field">
-            <label for="rfCategory" data-i18n="rfCategory">Hình thức lừa đảo</label>
-            <select id="rfCategory" name="category"></select>
+            <label id="rfCategoryLabel" for="rfCategoryBtn" data-i18n="rfCategory">Hình thức lừa đảo</label>
+            <div class="select" id="rfCategoryBox">
+              <select id="rfCategory" name="category" class="select-native" tabindex="-1" aria-hidden="true"></select>
+              <button type="button" id="rfCategoryBtn" class="select-btn" aria-haspopup="listbox" aria-expanded="false"
+                aria-controls="rfCategoryList" aria-labelledby="rfCategoryLabel rfCategoryBtn"><span class="select-value"></span></button>
+              <ul id="rfCategoryList" class="select-list" role="listbox" aria-labelledby="rfCategoryLabel" hidden></ul>
+            </div>
           </div>
 
           <div class="field">
