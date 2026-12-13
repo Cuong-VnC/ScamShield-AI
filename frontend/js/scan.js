@@ -30,7 +30,8 @@ async function analyzeUrlWithAi(input, onPartial) {
   if (r.aiState !== "pending") return r;
   onPartial?.(r);
   try {
-    return mergeAiResult(r, await AiApi.predict(r.parsed.requestUrl));
+    const captchaToken=document.querySelector('[name="cf-turnstile-response"]')?.value||'';
+    return mergeAiResult(r, await AiApi.predict(r.parsed.requestUrl, captchaToken));
   } catch (e) {
     return { ...r, aiState: "fail", aiErrorCode: e.code,
       aiErrorStatus: e.status, aiErrorDetail: e.detail, aiBackendCode: e.backendCode,

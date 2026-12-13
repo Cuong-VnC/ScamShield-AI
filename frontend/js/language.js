@@ -260,6 +260,7 @@ const Language = (() => {
       rfRateLimited: "Bạn gửi quá nhanh. Vui lòng đợi một lúc rồi thử lại.",
       rfInvalidRequest: "URL hoặc nội dung chưa hợp lệ. Kiểm tra lại trước khi gửi.",
       rfCaptchaFailed: "Vui lòng hoàn thành xác thực chống bot rồi gửi lại báo cáo.",
+      scanCaptchaFailed: "Vui lòng hoàn thành xác thực chống bot rồi quét lại URL.",
       rfLocalCopyFail: "Báo cáo đã gửi thành công nhưng không lưu được biên nhận trên trình duyệt. Không cần gửi lại.",
       rfReceipt: "Mã báo cáo: {id}",
       rfSavedOnServer: "Đã gửi lên hệ thống · Mã: {id}",
@@ -579,6 +580,7 @@ const Language = (() => {
       rfRateLimited: "Too many submissions. Please wait and try again.",
       rfInvalidRequest: "The URL or description is invalid. Check the form before submitting.",
       rfCaptchaFailed: "Please complete the anti-bot verification, then submit the report again.",
+      scanCaptchaFailed: "Please complete the anti-bot verification, then scan the URL again.",
       rfLocalCopyFail: "Your report was sent, but its receipt could not be saved in this browser. Do not submit it again.",
       rfReceipt: "Report ID: {id}",
       rfSavedOnServer: "Sent to the server · ID: {id}",
@@ -791,6 +793,7 @@ const Language = (() => {
   }
 
   function aiError(r) {
+    if (r.aiBackendCode === 'CAPTCHA_REQUIRED' || r.aiBackendCode === 'CAPTCHA_FAILED') return t('scanCaptchaFailed');
     if (Object.hasOwn(BACKEND_ERRORS, r.aiBackendCode)) return t(BACKEND_ERRORS[r.aiBackendCode]);
     if (r.aiErrorStatus === 429) return t("errRate");
     if (r.aiErrorStatus === 503) return t("errBusy");
