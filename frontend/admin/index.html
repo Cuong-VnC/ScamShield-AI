@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Quản trị – ScamShield-AI</title>
+  <meta name="description" content="Quản trị báo cáo và xem thống kê ScamShield-AI.">
+  <meta name="theme-color" content="#0b1533">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M16 2 4 7v8c0 7.5 5.1 13.4 12 15 6.9-1.6 12-7.5 12-15V7L16 2z' fill='%231e40af'/%3E%3Ccircle cx='16' cy='15' r='3' fill='%23fff'/%3E%3C/svg%3E">
+  <script>document.documentElement.classList.add("js");try{var l=localStorage.getItem("scamshield_language");if(l==="en"||l==="vi")document.documentElement.lang=l}catch(e){}</script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/admin-live.css?v=4">
+</head>
+<body data-page="admin">
+<header id="site-header"></header>
+<main id="main" tabindex="-1">
+  <section class="admin-login-section" id="adminLogin" aria-labelledby="adminLoginTitle">
+    <div class="container"><div class="admin-login-card">
+      <span class="admin-login-icon" data-icon="lock" aria-hidden="true"></span>
+      <p class="admin-eyebrow">KHU VỰC QUẢN TRỊ</p><h1 id="adminLoginTitle">Đăng nhập quản trị</h1>
+      <p class="admin-login-lead">Sử dụng email của tài khoản Admin để quản lý dữ liệu ScamShield.</p>
+      <form id="adminLoginForm" class="admin-login-form">
+        <div><label for="adminEmail">Email quản trị</label><input id="adminEmail" name="email" type="email" autocomplete="username" required maxlength="254"></div>
+        <div><label for="adminPassword">Mật khẩu</label><input id="adminPassword" name="password" type="password" autocomplete="current-password" required></div>
+        <p id="adminLoginError" class="admin-login-error" role="alert" hidden></p>
+        <button id="adminLoginSubmit" class="btn btn-primary btn-lg" type="submit">Đăng nhập</button>
+      </form>
+    </div></div>
+  </section>
+  <div id="adminDashboard" hidden>
+    <section class="page-hero"><div class="hero-grid" aria-hidden="true"></div><div class="container page-hero-inner">
+      <p class="admin-eyebrow">KHU VỰC QUẢN TRỊ</p><h1>Quản trị ScamShield</h1>
+      <p class="hero-lead">Xử lý báo cáo từ người dùng và xem thống kê hoạt động.</p>
+    </div></section>
+    <section class="section admin-section"><div class="container">
+      <p id="adminMessage" class="live-message" role="status" hidden></p>
+      <div class="live-topbar"><nav class="live-tabs" aria-label="Chức năng quản trị">
+        <button class="is-active" type="button" data-tab="reports" aria-current="page">Báo cáo</button>
+        <button type="button" data-tab="overview">Thống kê</button>
+      </nav><button id="adminReload" class="btn btn-ghost btn-sm" type="button">Làm mới</button></div>
+      <p id="adminLoading" role="status" hidden>Đang tải dữ liệu…</p>
+      <section id="panel-reports" aria-labelledby="reportsTitle">
+        <div class="admin-toolbar"><div><h2 id="reportsTitle">Báo cáo từ Client</h2><p class="live-muted">Báo cáo được gửi lên hệ thống; quyết định duyệt được lưu ngay.</p></div>
+          <div class="admin-filters">
+            <label for="reportStatus">Trạng thái</label>
+            <select id="reportStatus">
+              <option value="">Tất cả</option>
+              <option value="pending">Chờ duyệt</option>
+              <option value="reviewed">Đã duyệt</option>
+              <option value="rejected">Đã từ chối</option>
+            </select>
+          </div>
+        </div><div id="adminReports" class="admin-report-list" aria-live="polite"></div>
+      </section>
+      <section id="panel-overview" aria-labelledby="overviewTitle" hidden>
+        <h2 id="overviewTitle">Thống kê hoạt động</h2>
+        <p class="live-muted">Các thanh dùng chung thang đo trong từng nhóm.</p>
+        <ul id="adminStats" class="stats-charts" role="list"></ul>
+        <p id="rulesState" class="live-muted"></p>
+      </section>
+      <div id="adminPagination" class="live-pagination"><button id="pagePrev" class="btn btn-ghost btn-sm" type="button">Trang trước</button><span id="pageInfo"></span><button id="pageNext" class="btn btn-ghost btn-sm" type="button">Trang sau</button></div>
+    </div></section>
+  </div>
+</main>
+<dialog id="reviewDialog" class="live-dialog"><form id="reviewForm">
+  <h2>Duyệt báo cáo</h2><p id="reviewUrl" class="mono live-url"></p><div id="reviewReason"></div>
+  <label>Quyết định<select id="reviewDecision"><option value="blacklist">Duyệt và đưa vào blacklist</option><option value="reject">Từ chối báo cáo</option></select></label>
+  <label>Ghi chú quản trị<textarea id="reviewNote" maxlength="2000" rows="4"></textarea></label>
+  <p class="live-muted">Duyệt blacklist tạo quy tắc độc hại cho URL này. Từ chối báo cáo không tạo whitelist.</p>
+  <p id="reviewFormError" class="admin-error" role="alert" hidden></p>
+  <div class="live-dialog-actions"><button type="button" class="btn btn-ghost btn-sm" data-close="reviewDialog">Hủy</button><button type="submit" class="btn btn-primary btn-sm">Lưu quyết định</button></div>
+</form></dialog>
+<footer id="site-footer"></footer>
+<script src="js/dictionaries.js"></script><script src="js/url-analyzer.js"></script><script src="js/api.js"></script><script src="js/language.js"></script><script src="js/common.js"></script>
+<script src="js/report-categories.js?v=2"></script>
+<script src="js/admin-config.js"></script><script src="js/admin-api.js"></script><script src="js/admin.js?v=4"></script>
+</body></html>
