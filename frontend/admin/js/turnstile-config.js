@@ -6,7 +6,7 @@
 // production. Để khóa test trên production = mọi bot đều qua được.
 // Secret key tương ứng chỉ đặt ở biến môi trường TURNSTILE_SECRET_KEY trên
 // Render (cả hai service), tuyệt đối không ghi vào code frontend.
-window.TURNSTILE_SITEKEY = "1x00000000000000000000AA";
+window.TURNSTILE_SITEKEY = "0x4AAAAAAGtFPQnwxe0NO0Qo";
 
 // Render thủ công mọi phần tử [data-turnstile] trên trang bằng sitekey ở trên.
 // Script Turnstile (challenges.cloudflare.com) nạp async nên chờ tối đa ~15 giây;
