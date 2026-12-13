@@ -6,8 +6,20 @@
   <title>Báo cáo đường link đáng ngờ – ScamShield-AI</title>
   <meta name="description" content="Gửi báo cáo đường link đáng ngờ tới quản trị viên.">
   <meta name="theme-color" content="#0b1533">
+  <link rel="canonical" href="https://scamshield-ai.cuongvnc.cv/bao-cao.html">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="ScamShield-AI">
+  <meta property="og:locale" content="vi_VN">
+  <meta property="og:title" content="Báo cáo đường link đáng ngờ – ScamShield-AI">
+  <meta property="og:description" content="Gửi báo cáo đường link đáng ngờ tới quản trị viên ScamShield-AI để kiểm tra và xử lý.">
+  <meta property="og:url" content="https://scamshield-ai.cuongvnc.cv/bao-cao.html">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="Báo cáo đường link đáng ngờ – ScamShield-AI">
+  <meta name="twitter:description" content="Gửi báo cáo đường link đáng ngờ tới quản trị viên ScamShield-AI để kiểm tra và xử lý.">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M16 2 4 7v8c0 7.5 5.1 13.4 12 15 6.9-1.6 12-7.5 12-15V7L16 2z' fill='%231e40af'/%3E%3Ccircle cx='16' cy='15' r='3' fill='%23fff'/%3E%3C/svg%3E">
-  <script>document.documentElement.classList.add("js");try{var l=localStorage.getItem("scamshield_language");if(l==="en"||l==="vi")document.documentElement.lang=l}catch(e){}</script>
+  <script src="js/lang-init.js"></script>
+  <!-- Cloudflare Turnstile: chống spam form báo cáo (sitekey trong js/turnstile-config.js). -->
+  <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
@@ -69,6 +81,9 @@
             <p class="field-msg" id="commitError" hidden><span data-icon="alert"></span><span></span></p>
           </div>
 
+          <!-- Widget Turnstile được render thủ công bởi js/turnstile-config.js. -->
+          <div class="field" data-turnstile></div>
+
           <div class="rc-actions">
             <button class="btn btn-report btn-lg" type="submit"><span data-i18n="rfSubmit">Gửi báo cáo</span></button>
           </div>
@@ -126,6 +141,7 @@
   <script src="js/report-categories.js?v=2"></script>
   <script src="js/language.js"></script>
   <script src="js/common.js"></script>
+  <script src="js/turnstile-config.js"></script>
   <script src="js/report.js?v=2"></script>
 </body>
 </html>

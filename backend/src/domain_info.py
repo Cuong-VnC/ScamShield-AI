@@ -17,12 +17,11 @@ from urllib.parse import urljoin, urlparse
 import dns.exception
 import dns.resolver
 import dns.reversename
-import requests
 import tldextract
 import whois
 
 from backend.src.network_safety import (
-    UnsafeTarget, WEB_PORTS, connect_public, ip_literal, is_public_ip,
+    UnsafeTarget, WEB_PORTS, connect_public, ip_literal,
     open_web_response, parse_web_target, public_addresses, remaining, resolve_addresses,
 )
 
@@ -31,9 +30,10 @@ DNS_TIMEOUT = 4.0
 WHOIS_TIMEOUT = 4.0
 TLS_TIMEOUT = 4.0
 HTTP_TIMEOUT = 4.0
-IP_API_TIMEOUT = 4.0
-IP_API_URL = ("http://ip-api.com/json/{ip}"
-              "?fields=status,country,regionName,city,isp,org,as,query")
+# S-11: đã bỏ tra cứu geo/ISP qua http://ip-api.com (không mã hóa; endpoint
+# HTTPS của ip-api.com cần gói trả phí). Trường http.ip_info vẫn giữ trong
+# response với giá trị None để không đổi shape; frontend đã xử lý ip_info
+# null (trước đây lookup lỗi cũng trả None).
 MAX_REDIRECTS = 5
 OVERALL_TIMEOUT = 6.0
 _UA = {"User-Agent": "Mozilla/5.0 (ScamShield-AI domain check)"}
@@ -190,24 +190,6 @@ def _cert_sig_alg(der):
         return _sig_alg_from_der(der)
     except Exception:
         return None
-
-
-def _ip_geo(ip):
-    """Geo/ASN/ISP của 1 IP qua ip-api.com (miễn phí, không cần key).
-    Trả dict {'country','region','city','isp','org','asn'} hoặc None (fail-soft)."""
-    if not is_public_ip(ip):
-        return None
-    try:
-        with requests.get(IP_API_URL.format(ip=ip), headers=_UA, timeout=IP_API_TIMEOUT,
-                          allow_redirects=False) as response:
-            data = response.json()
-        if data.get("status") == "success":
-            return {"country": data.get("country"), "region": data.get("regionName"),
-                    "city": data.get("city"), "isp": data.get("isp"),
-                    "org": data.get("org"), "asn": data.get("as")}
-    except Exception:
-        pass
-    return None
 
 
 def _query(resolver, host, rtype, deadline):
@@ -512,9 +494,7 @@ def get_domain_info(url, dns_result=None, resolver=None):
 
     resolved_ip = http_out["resolved_ip"] or (addresses[0] if addresses else None)
     http_out["resolved_ip"] = resolved_ip
-    if resolved_ip and monotonic() < deadline:
-        geo_task = _submit_probe(_ip_geo, resolved_ip)
-        http_out["ip_info"] = _probe_result(geo_task, None, deadline)
+    # http_out["ip_info"] giữ None (đã bỏ geo lookup HTTP, xem S-11 ở đầu file).
 
     if dns_status == "nxdomain":
         status, reachable = "nonexistent", False

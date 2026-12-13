@@ -280,13 +280,17 @@
   renderStats();
   loadStats();
 
-  // Mở từ trang báo cáo: index.html?scan=<url> → điền sẵn và quét ngay (rồi bỏ tham số khỏi thanh địa chỉ).
+  // Mở từ trang báo cáo: index.html?scan=<url> → chỉ điền sẵn vào ô nhập và
+  // focus, KHÔNG tự quét: người dùng tự xem lại đường link rồi bấm Quét
+  // (tránh link do người khác gửi tự kích hoạt quét — finding S-1).
+  // Tham số vẫn được bỏ khỏi thanh địa chỉ.
   const params = new URLSearchParams(location.search);
   const pre = params.get("scan");
   if (pre) {
     params.delete("scan");
     const qs = params.toString();
     history.replaceState(null, "", location.pathname + (qs ? `?${qs}` : "") + location.hash);
-    runCheck(pre);
+    input.value = pre;
+    input.focus();
   }
 })();

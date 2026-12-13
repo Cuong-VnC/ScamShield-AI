@@ -1,3 +1,12 @@
+# fastapi/starlette (S-9): GIỮ 0.104.1 (kéo starlette 0.27.0) trong đợt này.
+# Nâng fastapi là nâng cả starlette/pydantic/anyio cùng lúc, trong khi httpx
+# đang bị khóa <0.29 bởi supabase 2.34.1 và starlette 0.27 TestClient cần
+# httpx<0.28 (xem pin httpx bên dưới); chưa có môi trường test hồi quy
+# predict/login cho bản nâng cấp nên không nâng bừa kẻo vỡ deploy. Các CVE
+# starlette đã biết chủ yếu ở multipart/form-parsing — API này chỉ nhận JSON
+# và body bị chặn 16 KB trước khi parse. Lộ trình: nâng đồng bộ
+# fastapi+starlette+httpx(+supabase nếu cần) trong một đợt riêng, chạy lại
+# kiểm thử predict/login/reports trước khi deploy.
 fastapi==0.104.1
 uvicorn==0.24.0
 tensorflow-cpu==2.16.1
@@ -7,8 +16,9 @@ pandas==2.0.3
 scikit-learn==1.6.1
 tldextract==5.1.1
 python-whois==0.8.0
-dnspython==2.6.1
-python-dotenv==1.0.0
+# S-9: nâng bản vá CVE (dnspython 2.6.1 -> 2.7.0, python-dotenv 1.0.0 -> 1.0.1).
+dnspython==2.7.0
+python-dotenv==1.0.1
 # supabase>=2.16 accepts new sb_publishable_/sb_secret_ keys (2.3.0 rejects non-JWT keys)
 supabase==2.34.1
 # supabase 2.34 needs httpx>=0.26,<0.29; httpx 0.28 dropped Client(app=) used by starlette 0.27 TestClient
@@ -18,7 +28,8 @@ websockets==15.0.1
 # keep version currently deployed (pandas/python-whois use it; upgrade not needed)
 python-dateutil==2.9.0.post0
 requests-file==1.5.1
-requests==2.31.0
+# S-9: requests 2.31.0 -> 2.32.4 (bản vá CVE; reputation.py vẫn dùng requests).
+requests==2.32.4
 python-Levenshtein==0.23.0
 # Keras-supported fallback tree backend for the local Windows runtime.
 dm-tree==0.1.9

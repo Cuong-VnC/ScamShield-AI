@@ -9,7 +9,10 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from starlette.concurrency import run_in_threadpool
 
-from backend.src.api_protection import ApiError, RequestProtection, error_response, log_failure, logger
+from backend.src.api_protection import (
+    ApiError, RequestProtection, SecurityHeadersMiddleware, docs_enabled,
+    error_response, log_failure, logger,
+)
 from backend.src.inference import load_pipeline
 from backend.src.prediction import router as prediction_router
 from backend.src.public_reports import router as reports_router
@@ -34,7 +37,14 @@ async def lifespan(app: FastAPI):
 
 
 def create_app() -> FastAPI:
-    app = FastAPI(title="ScamShield Public API", lifespan=lifespan)
+    # S-7: đóng tài liệu API ở production; chỉ mở khi SCAMSHIELD_ENABLE_DOCS=true.
+    docs = docs_enabled()
+    app = FastAPI(
+        title="ScamShield Public API", lifespan=lifespan,
+        docs_url="/docs" if docs else None,
+        redoc_url="/redoc" if docs else None,
+        openapi_url="/openapi.json" if docs else None,
+    )
     app.state.pipeline = None
     app.state.stats_cache = StatsCache()
     app.include_router(stats_router)
@@ -73,6 +83,9 @@ def create_app() -> FastAPI:
         CORSMiddleware, allow_origins=origins, allow_methods=["GET", "POST"],
         allow_headers=["Content-Type", "Accept"], expose_headers=["X-Request-ID", "Retry-After"],
     )
+    # Thêm sau cùng = lớp ngoài cùng: header bảo mật có mặt cả trên response
+    # lỗi/preflight của các middleware bên trong (S-8).
+    app.add_middleware(SecurityHeadersMiddleware)
     return app
 
 

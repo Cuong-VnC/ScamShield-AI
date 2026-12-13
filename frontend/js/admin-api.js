@@ -55,7 +55,10 @@ const AdminApi = (() => {
   return {request,session:()=>current,query:values=>{
     const q=new URLSearchParams();Object.entries(values).forEach(([k,v])=>{if(v!==''&&v!==null&&v!==undefined)q.set(k,v);});return q.toString();
   },login:async(email,password)=>{
-    const data=await request('/api/admin/auth/login',{method:'POST',body:{email,password},auth:false});
+    // Token Turnstile từ widget trong form đăng nhập (rỗng nếu widget không tải
+    // được — backend quyết định chấp nhận hay trả CAPTCHA_REQUIRED).
+    const captchaToken=document.querySelector('[name="cf-turnstile-response"]')?.value||'';
+    const data=await request('/api/admin/auth/login',{method:'POST',body:{email,password,captcha_token:captchaToken},auth:false});
     if(!data?.access_token||data.profile?.role!=='admin')throw failure(403,'ADMIN_REQUIRED');save(data);return data;
   },logout:async()=>{const previous=current;save(null);if(previous)await request('/api/admin/auth/logout',{method:'POST',auth:false,retry:false,token:previous.access_token});}};
 })();

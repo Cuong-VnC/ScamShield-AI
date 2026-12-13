@@ -8,6 +8,13 @@
  * (Client, không cần đăng nhập) để báo cáo URL này tới Admin. Theo cấu
  * trúc API, Client chỉ gửi { url, reason } — không gửi status, decision
  * hay quyền quản trị. Trạng thái ban đầu của báo cáo là pending.
+ *
+ * Quyền riêng tư (S-5): mọi URL popup dùng — gửi báo cáo, khóa chống gửi
+ * trùng trong storage, link "Xem đầy đủ" (?scan=), message nhờ background
+ * kiểm tra — đều là bản ĐÃ CẮT query/fragment (sanitizeUrlForCheck trong
+ * url-sanitize.js, nạp trước popup.js ở popup.html). Popup không hiển thị
+ * URL đầy đủ và không gửi cookie/nội dung trang đi đâu; fetch duy nhất là
+ * POST /api/reports tới API_BASE trong config.js.
  */
 
 const API_BASE = SCAMSHIELD_CONFIG.API_BASE;
@@ -18,7 +25,13 @@ const SITE_URL = SCAMSHIELD_CONFIG.SITE_URL;
 const REPORT_TIMEOUT_MS = 30000;
 const REPORT_COOLDOWN_MS = 24 * 60 * 60 * 1000;
 
-function reportKey(url) { return "reported:" + url; }
+// Khóa chống gửi trùng luôn dựng từ URL đã cắt query/fragment.
+function reportKey(url) { return "reported:" + (sanitizeUrlForCheck(url) || ""); }
+
+// URL của tab hiện tại, đã cắt query/fragment (null nếu không phải http/https).
+function sanitizedTabUrl() {
+    return sanitizeUrlForCheck(currentTab && currentTab.url);
+}
 
 async function getReportedAt(url) {
     try {
@@ -39,7 +52,10 @@ function showReportStatus(text, isError) {
     el.style.color = isError ? "var(--danger)" : "var(--primary)";
 }
 
-async function sendReport(url, reason) {
+async function sendReport(rawUrl, reason) {
+    // Cắt query/fragment ngay tại điểm gửi, không tin nơi gọi đã cắt.
+    const url = sanitizeUrlForCheck(rawUrl);
+    if (!url) throw new Error("Trang này không có URL http(s) để báo cáo.");
     const controller = new AbortController();
     const timeoutId = setTimeout(() => controller.abort(), REPORT_TIMEOUT_MS);
     try {
@@ -203,9 +219,10 @@ async function refresh() {
 document.addEventListener("DOMContentLoaded", async () => {
     const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
     currentTab = tab || null;
-        if (currentTab && currentTab.url) {
+        if (sanitizedTabUrl()) {
         const detailUrl = new URL(SITE_URL);
-        detailUrl.searchParams.set("scan", currentTab.url);
+        // Chỉ đưa URL đã cắt query/fragment sang website qua ?scan=.
+        detailUrl.searchParams.set("scan", sanitizedTabUrl());
         $("detailsLink").href = detailUrl.href;
     } else {
         $("detailsLink").href = SITE_URL;
@@ -214,19 +231,19 @@ document.addEventListener("DOMContentLoaded", async () => {
     // yêu cầu kiểm tra ngay thay vì đứng im.
     const res = await getTabState(currentTab ? currentTab.id : -1);
     if (!res || !res.state) {
-        if (currentTab && currentTab.url) {
+        if (sanitizedTabUrl()) {
             try {
-                await chrome.runtime.sendMessage({ type: "scamshield-check-now", tabId: currentTab.id, url: currentTab.url });
+                await chrome.runtime.sendMessage({ type: "scamshield-check-now", tabId: currentTab.id, url: sanitizedTabUrl() });
             } catch (e) { /* ignore */ }
         }
     }
     refresh();
 
     $("recheckBtn").addEventListener("click", async () => {
-        if (!currentTab || !currentTab.url) return;
+        if (!sanitizedTabUrl()) return;
         showState("stateChecking");
         try {
-            await chrome.runtime.sendMessage({ type: "scamshield-recheck", tabId: currentTab.id, url: currentTab.url });
+            await chrome.runtime.sendMessage({ type: "scamshield-recheck", tabId: currentTab.id, url: sanitizedTabUrl() });
         } catch (e) { /* ignore */ }
         refresh();
     });
@@ -242,8 +259,8 @@ document.addEventListener("DOMContentLoaded", async () => {
     const reportBtn = $("reportBtn");
     const reportReason = $("reportReason");
     let reporting = false;
-    if (currentTab && currentTab.url) {
-        const reportedAt = await getReportedAt(currentTab.url);
+    if (sanitizedTabUrl()) {
+        const reportedAt = await getReportedAt(sanitizedTabUrl());
         if (reportedAt && Date.now() - reportedAt < REPORT_COOLDOWN_MS) {
             reportBtn.disabled = true;
             reportReason.disabled = true;
@@ -252,7 +269,7 @@ document.addEventListener("DOMContentLoaded", async () => {
         }
     }
     reportBtn.addEventListener("click", async () => {
-        if (!currentTab || !currentTab.url || reporting) return;
+        if (!sanitizedTabUrl() || reporting) return;
         const reason = (reportReason.value || "").trim();
         if (!reason) {
             showReportStatus("Nhập lý do báo cáo trước khi gửi.", true);
@@ -263,8 +280,8 @@ document.addEventListener("DOMContentLoaded", async () => {
         reportBtn.disabled = true;
         reportBtn.textContent = "Đang gửi…";
         try {
-            await sendReport(currentTab.url, reason);
-            await setReportedAt(currentTab.url);
+            await sendReport(sanitizedTabUrl(), reason);
+            await setReportedAt(sanitizedTabUrl());
             reportReason.disabled = true;
             showReportStatus("Đã gửi báo cáo. Trạng thái: chờ duyệt (pending) — Admin sẽ xem xét và đưa vào blacklist nếu đúng.", false);
         } catch (err) {
