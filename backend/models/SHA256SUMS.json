@@ -1,0 +1,9 @@
+{
+  "meta.json": "f5e0999b592619f1097cb9dcd4087f3690be9f4bf4ca8df9bb36d5b03f08a3cd",
+  "phishing_nn.keras": "d47a0ed524abd9926c4332aaebb357bbd5c6e95691c5913ff54b9d14faa01091",
+  "scaler.pkl": "a86c3b00b3a1586488d199800246ed40a035db2cc0e3414794953cd854170837",
+  "svd_f2.pkl": "1ae27c8f9ad6c64fc869e5c6575e809bd91a0aadb3c573eab2f443139aab7b5a",
+  "tfidf_f2.pkl": "d24f7c855fb8b1138cd41d18f259e00877e63b10651ed59d96544b517220a5ec",
+  "tokenizer.json": "238dcdbe5f4197381ce4e0ade0e9f7a84ab15bdbaab922001657e29e080c8366",
+  "xgb_model.json": "d7f33f0bf74b43dfea14447bec1419093d42a5bde286f4142d761efc34bfbff2"
+}
