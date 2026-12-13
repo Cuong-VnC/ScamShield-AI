@@ -23,6 +23,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="css/style.css">
+  <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
 </head>
 <body data-page="home" data-title-key="pageTitleHome" data-meta-key="metaHome">
   <header id="site-header"></header>
@@ -56,6 +57,7 @@
             <span id="scanBtnLabel">Quét URL</span>
           </button>
           <p class="field-error" id="checkError" hidden><span data-icon="alert"></span><span></span></p>
+          <div class="scan-turnstile" data-turnstile></div>
         </form>
     
         <ul class="hero-ticks">
@@ -129,10 +131,11 @@
   <!-- Thứ tự nạp: dữ liệu → bộ phân tích → API → ngôn ngữ → phần chung → quét → trang chủ. -->
   <script src="js/dictionaries.js"></script>
   <script src="js/url-analyzer.js"></script>
-  <script src="js/api.js"></script>
-  <script src="js/language.js"></script>
+  <script src="js/api.js?v=scan-captcha-1"></script>
+  <script src="js/language.js?v=scan-captcha-1"></script>
   <script src="js/common.js"></script>
-  <script src="js/scan.js"></script>
-  <script src="js/home.js"></script>
+  <script src="js/turnstile-config.js"></script>
+  <script src="js/scan.js?v=scan-captcha-1"></script>
+  <script src="js/home.js?v=scan-captcha-1"></script>
 </body>
 </html>

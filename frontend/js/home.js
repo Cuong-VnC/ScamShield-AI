@@ -37,6 +37,7 @@
   }
 
   async function runCheck(override) {
+    if (busy) return;
     if (override !== undefined) input.value = override;
     const val = input.value;
     if (!val.trim()) { showFieldError(true); input.focus(); return; }
@@ -63,7 +64,7 @@
       announce(Language.t("announceDone", { verdict: resultTitle(r) }));
       if (r.parsed?.requestUrl) saveHistory(val.trim(), r);
     } finally {
-      if (seq === scanSeq) setBusy(false);
+      if (seq === scanSeq) {window.resetTurnstileWidgets?.();setBusy(false);}
     }
   }
 
