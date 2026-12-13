@@ -61,12 +61,12 @@ function fillIcons(root = document) {
   $$("[data-icon]", root).forEach((el) => { el.innerHTML = ico(el.dataset.icon); });
 }
 
-// Cờ Việt Nam và Vương quốc Anh (SVG nhỏ, không phụ thuộc emoji của hệ điều hành).
+// Thêm cờ Việt Nam + Vương Quốc Anh
 const FLAGS = {
   vi: '<svg class="flag" viewBox="0 0 30 20" aria-hidden="true" focusable="false"><rect width="30" height="20" fill="#DA251D"/><polygon fill="#FFFF00" points="15,4 16.35,8.15 20.71,8.15 17.18,10.71 18.53,14.85 15,12.29 11.47,14.85 12.82,10.71 9.29,8.15 13.65,8.15"/></svg>',
   en: '<svg class="flag" viewBox="0 0 60 40" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false"><clipPath id="ukFlagT"><path d="M30,20 h30 v20 z v20 h-30 z h-30 v-20 z v-20 h30 z"/></clipPath><rect width="60" height="40" fill="#012169"/><path d="M0,0 L60,40 M60,0 L0,40" stroke="#fff" stroke-width="8"/><path d="M0,0 L60,40 M60,0 L0,40" clip-path="url(#ukFlagT)" stroke="#C8102E" stroke-width="5"/><path d="M30,0 v40 M0,20 h60" stroke="#fff" stroke-width="12"/><path d="M30,0 v40 M0,20 h60" stroke="#C8102E" stroke-width="7"/></svg>',
 };
-// Mỗi lần chèn cờ cần id clipPath riêng (cờ có thể xuất hiện ở nút và trong menu cùng lúc).
+// cách hiển thị ID cờ
 const flagSvg = (lang, uid) => FLAGS[lang].replace(/ukFlagT/g, `ukFlagT-${uid}`);
 const LANG_NAMES = { vi: "Tiếng Việt", en: "English" }; // tên bản ngữ, không dịch
 
@@ -153,7 +153,7 @@ function renderLayout() {
 renderLayout();
 fillIcons();
 
-// Thông báo ngắn cho trình đọc màn hình.
+// Trình đọc màn hình
 function announce(text) {
   const el = $("#srAnnounce");
   el.textContent = "";
@@ -162,7 +162,7 @@ function announce(text) {
 
 // ---------- Ngôn ngữ: nút cờ + menu thả xuống ----------
 // Nút chỉ hiện cờ của ngôn ngữ đang dùng. Mở menu: bấm/chạm, phím mũi tên, hoặc rê chuột (thiết bị có chuột).
-// Chỉ đổi ngôn ngữ khi chọn một mục; Escape hoặc bấm ra ngoài thì đóng.
+// Đổi ngôn ngữ , đóng = EScape
 const LangMenu = (() => {
   const wrap = $("#langMenu");
   if (!wrap) return null;
