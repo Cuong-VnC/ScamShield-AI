@@ -84,12 +84,12 @@ const AiApi = (() => {
       ? VERDICT_LEVELS.get(data.status) : undefined;
   }
 
-  function predict(url, captchaToken) {
+  function predict(url) {
     return fetchJson("/predict", {
       method: "POST",
       cache: "no-store",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ url: url.trim(), captcha_token: captchaToken || "" }),
+      body: JSON.stringify({ url: url.trim() }),
     }, PREDICT_TIMEOUT).then((data) => {
       if (!verdictLevel(data)) throw apiError("invalid", "Dữ liệu dự đoán không hợp lệ.");
       return data;
