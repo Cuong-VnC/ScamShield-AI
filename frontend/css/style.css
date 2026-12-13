@@ -494,6 +494,51 @@ span[data-icon] { display: inline-flex; align-items: center; justify-content: ce
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%234b5563' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
   background-repeat: no-repeat; background-position: right .9em center; background-size: 18px;
 }
+#rfCategory { min-height: 48px; font-size: max(16px, 1rem); }
+#rfCategory:disabled { cursor: wait; }
+@supports (appearance: base-select) and selector(::picker(select)) {
+  #rfCategory,
+  #rfCategory::picker(select) { appearance: base-select; }
+  #rfCategory {
+    align-items: center;
+    gap: 12px;
+    padding-inline-end: .95em;
+    background-image: none;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  #rfCategory::picker-icon { flex: none; color: var(--royal); }
+  #rfCategory:open::picker-icon { rotate: 180deg; }
+  #rfCategory::picker(select) {
+    inline-size: anchor-size(width);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+    scrollbar-color: #aab8cf var(--bg-soft);
+    margin-block: 6px;
+    padding: 5px;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    background: var(--surface);
+    color: var(--text);
+    box-shadow: var(--shadow);
+  }
+  #rfCategory option {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 44px;
+    padding: 8px 10px;
+    border-radius: 8px;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  #rfCategory option:hover,
+  #rfCategory option:focus-visible { background: var(--surface-2); }
+  #rfCategory option:focus-visible { outline: 2px solid var(--royal); outline-offset: -2px; }
+  #rfCategory option:checked { background: #e8eeff; color: var(--royal); font-weight: 700; }
+  #rfCategory option::checkmark { order: 1; flex: none; margin-inline-start: auto; }
+}
 .field input:not([type=checkbox]):hover, .field select:hover, .field textarea:hover { border-color: #9fb0d4; }
 .field input:not([type=checkbox]):focus, .field select:focus, .field textarea:focus { outline: 0; border-color: var(--royal); box-shadow: 0 0 0 3px var(--glow); }
 .field ::placeholder { color: #6b7488; opacity: 1; }
