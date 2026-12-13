@@ -112,7 +112,10 @@
     const buttonLabel=button.querySelector('[data-i18n]');
     buttonLabel.removeAttribute('data-i18n');buttonLabel.textContent=Language.t('rfSending');
     try {
-      const receipt=await AiApi.report(url,reason);
+      // Token Turnstile từ widget trong form (rỗng nếu widget không tải được —
+      // backend quyết định chấp nhận hay trả CAPTCHA_REQUIRED).
+      const captchaToken=document.querySelector('[name="cf-turnstile-response"]')?.value||'';
+      const receipt=await AiApi.report(url,reason,captchaToken);
       const report={type:"url",target,category,desc,at:Date.now(),server_id:receipt.id,status:receipt.status,created_at:receipt.created_at};
       const prev=getReports();
       const locallySaved=store.set(REPORTS_KEY,[...(Array.isArray(prev)?prev:[]),report]);
@@ -124,9 +127,12 @@
       $("#reportReceipt").textContent=Language.t('rfReceipt',{id:lastReceiptId});
       if(!locallySaved)showFailure('rfLocalCopyFail');
     } catch(error) {
-      showFailure(error.backendCode==='RATE_LIMITED'||error.status===429?'rfRateLimited':
+      showFailure(error.backendCode==='CAPTCHA_REQUIRED'||error.backendCode==='CAPTCHA_FAILED'||error.status===403?'rfCaptchaFailed':
+        error.backendCode==='RATE_LIMITED'||error.status===429?'rfRateLimited':
         error.status===400||error.status===422?'rfInvalidRequest':'rfSendFail');
     } finally {
+      // Token Turnstile chỉ dùng một lần: reset widget sau mỗi lần gửi.
+      window.resetTurnstileWidgets?.();
       submitting=false;button.disabled=false;form.removeAttribute('aria-busy');
       for(const control of [urlEl,catEl,descEl,commitEl])control.disabled=false;
       buttonLabel.setAttribute('data-i18n','rfSubmit');buttonLabel.textContent=Language.t('rfSubmit');

@@ -1,28 +1,24 @@
 // Kết nối tới backend model AI (FastAPI trong backend/src/main.py).
 // API: POST /predict, GET /health, GET /stats. Không phụ thuộc DOM.
 //
-// Địa chỉ backend:
+// Địa chỉ backend (cố định trong code, KHÔNG nhận từ URL/localStorage —
+// cơ chế ?api= cũ cho phép link độc hại trỏ site thật sang máy chủ giả mạo,
+// finding S-1 trong báo cáo kiểm thử 13/12/2026):
 //   - trang mở từ localhost / 127.0.0.1 / file:// → http://localhost:8000
 //   - còn lại → máy chủ Render (DEFAULT_API)
-//   - ghi đè bằng ?api=https://... trên URL (được nhớ trong localStorage), ?api=reset để xoá.
 
 const AiApi = (() => {
   const DEFAULT_API = "https://scamshield-ai-a1xa.onrender.com";
   const LOCAL_API = "http://localhost:8000";
-  const API_KEY = "scamshield_api_base";
+  // Dọn khóa ghi đè backend của cơ chế ?api= cũ: máy nào từng mở link độc hại
+  // sẽ bị xóa địa chỉ máy chủ giả đã lưu, quay về backend thật ở trên.
+  try { localStorage.removeItem("scamshield_api_base"); } catch {}
   // Máy chủ Render miễn phí có thể mất 30–60 giây để khởi động lại.
   const PREDICT_TIMEOUT = 90000;
   const HEALTH_TIMEOUT = 8000;
   const STATS_TIMEOUT = 15000;
 
   function resolveBase() {
-    try {
-      const q = new URLSearchParams(location.search).get("api");
-      if (q === "reset") localStorage.removeItem(API_KEY);
-      else if (q) localStorage.setItem(API_KEY, q.replace(/\/$/, ""));
-      const saved = localStorage.getItem(API_KEY);
-      if (saved) return saved;
-    } catch {}
     const h = location.hostname;
     if (location.protocol === "file:" || h === "localhost" || h === "127.0.0.1") return LOCAL_API;
     return DEFAULT_API;
@@ -104,11 +100,11 @@ const AiApi = (() => {
     return fetchJson("/stats", { cache: "no-store" }, STATS_TIMEOUT);
   }
 
-  function report(url, reason) {
+  function report(url, reason, captchaToken) {
     return fetchJson("/api/reports", {
       method: "POST", cache: "no-store", credentials: "omit", redirect: "error",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ url, reason }),
+      body: JSON.stringify({ url, reason, captcha_token: captchaToken || "" }),
     }, 25000).then(data => {
       if (typeof data.id !== "string" || data.status !== "pending" || typeof data.created_at !== "string")
         throw apiError("invalid", "Phản hồi gửi báo cáo không hợp lệ.");

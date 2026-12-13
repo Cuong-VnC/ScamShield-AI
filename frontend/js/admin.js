@@ -6,7 +6,11 @@
   if(privacy){privacy.removeAttribute('data-i18n');privacy.textContent='Báo cáo, quy tắc và log quản trị được lưu trên hệ thống. Phiên đăng nhập chỉ lưu trong tab hiện tại.';}
   const errors={AUTH_FAILED:'Email hoặc mật khẩu chưa đúng.',AUTH_REQUIRED:'Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.',
     ADMIN_REQUIRED:'Tài khoản này không có quyền quản trị.',ACCOUNT_DISABLED:'Tài khoản đã bị khóa.',
-    RATE_LIMITED:'Bạn thao tác quá nhanh. Hãy đợi một lúc rồi thử lại.',NETWORK:'Không kết nối được API Admin. Kiểm tra backend đang chạy.',
+    RATE_LIMITED:'Bạn thao tác quá nhanh. Hãy đợi một lúc rồi thử lại.',
+    CAPTCHA_REQUIRED:'Vui lòng hoàn thành xác thực chống bot rồi đăng nhập lại.',
+    CAPTCHA_FAILED:'Xác thực chống bot chưa thành công. Vui lòng thử lại.',
+    LOGIN_LOCKED:'Đăng nhập sai quá nhiều lần. Tài khoản tạm khóa, vui lòng đợi rồi thử lại.',
+    NETWORK:'Không kết nối được API Admin. Kiểm tra backend đang chạy.',
     TIMEOUT:'Máy chủ phản hồi chậm. Vui lòng thử lại.',RULES_NOT_ENABLED:'Máy chủ chưa bật chức năng quản lý quy tắc.',
     REPORT_ALREADY_REVIEWED:'Báo cáo đã được xử lý. Hãy làm mới danh sách.',CONFLICT:'URL này đã có quy tắc đang hoạt động.',
     INVALID_URL:'URL không hợp lệ. Chỉ dùng địa chỉ HTTP hoặc HTTPS.',INVALID_REQUEST:'Thông tin chưa hợp lệ. Kiểm tra lại các trường.',
@@ -39,6 +43,8 @@
     byId('adminDashboard').hidden=true;byId('adminLogin').hidden=false;
     byId('adminAccount').hidden=true;
     byId('adminLoginForm').reset();
+    // form.reset() xóa token Turnstile cũ; reset widget để cấp token mới.
+    window.resetTurnstileWidgets?.();
     for(const id of ['adminReports','adminStats','rulesState'])byId(id).textContent='';
     if(byId('reviewDialog').open)byId('reviewDialog').close();
     note();note('',false,'adminLoginError');
@@ -176,7 +182,8 @@
     note('',false,'adminLoginError');button.disabled=true;button.textContent='Đang đăng nhập…';
     try{await AdminApi.login(byId('adminEmail').value.trim(),byId('adminPassword').value);await showDashboard();}
     catch(error){note(errorText(error),true,'adminLoginError');}
-    finally{byId('adminPassword').value='';button.disabled=false;button.textContent='Đăng nhập';}
+    // Token Turnstile chỉ dùng một lần: reset widget sau mỗi lần submit.
+    finally{byId('adminPassword').value='';button.disabled=false;button.textContent='Đăng nhập';window.resetTurnstileWidgets?.();}
   });
   byId('adminLogout').addEventListener('click',async()=>{
     const button=byId('adminLogout');button.disabled=true;
