@@ -15,7 +15,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="css/style.css">
-  <link rel="stylesheet" href="css/admin-live.css?v=4">
+  <link rel="stylesheet" href="css/admin-live.css?v=5">
 </head>
 <body data-page="admin">
 <header id="site-header"></header>
@@ -51,7 +51,7 @@
         <div class="admin-toolbar"><div><h2 id="reportsTitle">Báo cáo từ Client</h2><p class="live-muted">Báo cáo được gửi lên hệ thống; quyết định duyệt được lưu ngay.</p></div>
           <div class="admin-filters">
             <label for="reportStatus">Trạng thái</label>
-            <select id="reportStatus">
+            <select id="reportStatus" class="admin-select">
               <option value="">Tất cả</option>
               <option value="pending">Chờ duyệt</option>
               <option value="reviewed">Đã duyệt</option>
@@ -72,7 +72,12 @@
 </main>
 <dialog id="reviewDialog" class="live-dialog"><form id="reviewForm">
   <h2>Duyệt báo cáo</h2><p id="reviewUrl" class="mono live-url"></p><div id="reviewReason"></div>
-  <label>Quyết định<select id="reviewDecision"><option value="blacklist">Duyệt và đưa vào blacklist</option><option value="reject">Từ chối báo cáo</option></select></label>
+  <label>Quyết định
+    <select id="reviewDecision" class="admin-select">
+      <option value="blacklist">Duyệt và đưa vào blacklist</option>
+      <option value="reject">Từ chối báo cáo</option>
+    </select>
+  </label>
   <label>Ghi chú quản trị<textarea id="reviewNote" maxlength="2000" rows="4"></textarea></label>
   <p class="live-muted">Duyệt blacklist tạo quy tắc độc hại cho URL này. Từ chối báo cáo không tạo whitelist.</p>
   <p id="reviewFormError" class="admin-error" role="alert" hidden></p>
