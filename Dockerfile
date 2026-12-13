@@ -29,4 +29,13 @@ EXPOSE 8000
 HEALTHCHECK --interval=30s --timeout=5s --start-period=90s --retries=3 \
     CMD python -c "import os,json,urllib.request as u; r=json.load(u.urlopen(f'http://127.0.0.1:{os.environ.get(\"PORT\",\"8000\")}/health', timeout=4)); exit(0 if r.get('models_loaded') else 1)"
 
-CMD ["sh", "-c", "exec uvicorn backend.src.main:app --host 0.0.0.0 --port ${PORT}"]
+# --proxy-headers --forwarded-allow-ips=*: uvicorn đọc X-Forwarded-For để
+# lấy IP client thật sau proxy Render/Cloudflare (rate limit theo IP, S-2).
+# BẮT BUỘC đặt thêm TRUST_PROXY_HEADERS=true trong Environment của Render
+# (cả Client API và Admin API) thì backend mới tin header này; service Admin
+# dùng Docker Command riêng trên Render cũng phải thêm hai cờ này.
+# CẢNH BÁO: chỉ dùng cấu hình này khi app đứng sau proxy tin cậy (Render).
+# Nếu app nhận kết nối trực tiếp từ Internet, client tự gửi X-Forwarded-For
+# giả sẽ qua mặt được rate limit theo IP — khi đó bỏ hai cờ này và không
+# đặt TRUST_PROXY_HEADERS.
+CMD ["sh", "-c", "exec uvicorn backend.src.main:app --host 0.0.0.0 --port ${PORT} --proxy-headers --forwarded-allow-ips=*"]
