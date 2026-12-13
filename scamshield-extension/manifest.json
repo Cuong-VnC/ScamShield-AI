@@ -16,6 +16,7 @@
     {
       "js": [
         "config.js",
+        "url-sanitize.js",
         "content.js"
       ],
       "matches": [
@@ -24,10 +25,9 @@
       "run_at": "document_idle"
     }
   ],
-  "description": "Tự động kiểm tra link lừa đảo khi bạn lướt web — cùng mô hình AI với website ScamShield-AI.",
+  "description": "Kiểm tra link lừa đảo khi lướt web — chỉ gửi tên miền + đường dẫn, không gửi tham số truy vấn (query/token).",
   "host_permissions": [
-    "https://scamshield-ai-be.onrender.com/*",
-    "<all_urls>"
+    "https://scamshield-ai-a1xa.onrender.com/*"
   ],
   "icons": {
     "128": "icons/icon128.png",
@@ -40,9 +40,7 @@
   "permissions": [
     "tabs",
     "storage",
-    "notifications",
-    "scripting",
-    "webNavigation"
+    "notifications"
   ],
-  "version": "1.1.5"
+  "version": "1.2.0"
 }

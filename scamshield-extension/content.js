@@ -3,6 +3,13 @@
  * Background gửi message "scamshield-show-banner" khi trang được đánh giá
  * Nguy hiểm / Nghi ngờ. Banner là thanh cố định ở đầu trang, có nút đóng;
  * đóng rồi thì không hiện lại cho URL đó trong phiên này.
+ *
+ * Quyền riêng tư (S-5): content script KHÔNG đọc/gửi document.cookie, nội
+ * dung trang hay URL đầy đủ đi đâu — nó chỉ nhận message từ background và
+ * hiện banner. URL trong message vốn đã được background cắt query/fragment;
+ * ở đây cắt lại một lần nữa (url-sanitize.js nạp trước content.js trong
+ * manifest) trước khi dùng làm khóa sessionStorage và link "Xem chi tiết",
+ * phòng khi message đến từ bản background cũ. Content script không fetch.
  */
 (function () {
     const BANNER_ID = "scamshield-banner";
@@ -58,8 +65,9 @@
     }
 
     function showBanner(msg) {
+        const safeUrl = sanitizeUrlForCheck(msg.url) || "";
         try {
-            if (sessionStorage.getItem(DISMISSED_PREFIX + msg.url)) return;
+            if (safeUrl && sessionStorage.getItem(DISMISSED_PREFIX + safeUrl)) return;
         } catch (e) { /* sessionStorage không dùng được thì vẫn hiện banner */ }
         if (!document.body) return;
         injectStyle();
@@ -70,7 +78,7 @@
             && Number.isFinite(Number(msg.probability)))
             ? Math.round(Number(msg.probability) * 100) + "%" : "";
                 const detailUrl = new URL(msg.siteUrl);
-        detailUrl.searchParams.set("scan", msg.url);
+        if (safeUrl) detailUrl.searchParams.set("scan", safeUrl);
         if (!banner) {
             banner = document.createElement("div");
             banner.id = BANNER_ID;
@@ -81,7 +89,7 @@
                 '<a class="scamshield-link" target="_blank" rel="noopener">Xem chi tiết</a>' +
                 '<button type="button" class="scamshield-close" title="Đóng cảnh báo" aria-label="Đóng cảnh báo">✕</button>';
             banner.querySelector(".scamshield-close").addEventListener("click", () => {
-                try { sessionStorage.setItem(DISMISSED_PREFIX + msg.url, "1"); } catch (e) { /* ignore */ }
+                try { if (safeUrl) sessionStorage.setItem(DISMISSED_PREFIX + safeUrl, "1"); } catch (e) { /* ignore */ }
                 banner.remove();
                 restorePage();
             });

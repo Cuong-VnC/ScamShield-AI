@@ -9,9 +9,17 @@
  * Nguyên tắc fail-closed (giống website): lỗi mạng, timeout hay response
  * không hợp lệ thì KHÔNG BAO GIỜ hiện AN TOÀN — chỉ hiện trạng thái
  * "chưa rõ" (badge xám).
+ *
+ * Quyền riêng tư (S-5): chỉ scheme + host + path rời khỏi máy người dùng.
+ * Query string và fragment (nơi hay chứa token đặt lại mật khẩu, mã xác
+ * minh, link mời riêng tư) bị cắt bỏ hoàn toàn bằng sanitizeUrlForCheck()
+ * (url-sanitize.js) TRƯỚC khi gửi lên server, ghi cache, lưu tab state hay
+ * hiện thông báo/banner. Kiểm tra tự động còn bỏ qua hẳn các path nhạy cảm
+ * (/login, /auth/, /reset-password, /oauth, /verify, /confirm,
+ * /magic-link, /password-reset) — lớp phòng thủ thêm trên việc cắt query.
  */
 
-importScripts("config.js");
+importScripts("config.js", "url-sanitize.js");
 
 const API_BASE = SCAMSHIELD_CONFIG.API_BASE;
 const SITE_URL = SCAMSHIELD_CONFIG.SITE_URL;
@@ -68,9 +76,11 @@ function verdictLabelOf(data) {
 }
 
 /* ---- Trang nào thì bỏ qua (không kiểm tra) ---- */
-function shouldSkipUrl(raw) {
+// Nhận URL ĐÃ cắt query/fragment (sanitizeUrlForCheck). URL không cắt được
+// (scheme lạ, không hợp lệ) thì coi như bỏ qua.
+function shouldSkipUrl(sanitized) {
     let u;
-    try { u = new URL(raw); } catch (e) { return true; }
+    try { u = new URL(sanitized); } catch (e) { return true; }
     if (u.protocol !== "http:" && u.protocol !== "https:") return true;
     const host = u.hostname.toLowerCase();
     if (host === "localhost" || host === "127.0.0.1" || host.endsWith(".localhost")) return true;
@@ -83,7 +93,9 @@ function shouldSkipUrl(raw) {
 const inflight = new Map(); // "tabId|url" -> Promise (tránh check trùng)
 const lastUrlByTab = new Map(); // tabId -> url đã xử lý gần nhất
 
-function cacheKey(url) { return "cache:" + url; }
+// Khóa cache luôn dựng từ URL đã cắt — kể cả khi nơi gọi lỡ truyền URL đầy
+// đủ, query/fragment cũng không lọt vào chrome.storage.local.
+function cacheKey(url) { return "cache:" + (sanitizeUrlForCheck(url) || ""); }
 function tabKey(tabId) { return "tab:" + tabId; }
 
 function setBadge(tabId, kind) {
@@ -119,10 +131,15 @@ async function putCached(url, data) {
 }
 
 async function saveTabState(tabId, state) {
+    // Phòng thủ chiều sâu: tab state không bao giờ chứa URL đầy đủ kèm query.
+    if (state && typeof state.url === "string") {
+        state = { ...state, url: sanitizeUrlForCheck(state.url) || "" };
+    }
     try { await chrome.storage.local.set({ [tabKey(tabId)]: state }); } catch (e) { /* ignore */ }
 }
 
-async function applyResult(tabId, url, data) {
+async function applyResult(tabId, rawUrl, data) {
+    const url = sanitizeUrlForCheck(rawUrl) || "";
     const cls = verdictClassOf(data);
     const prob = Number(data.probability);
     const state = {
@@ -167,7 +184,8 @@ async function applyResult(tabId, url, data) {
     return state;
 }
 
-async function applyUnknown(tabId, url, errorText) {
+async function applyUnknown(tabId, rawUrl, errorText) {
+    const url = sanitizeUrlForCheck(rawUrl) || "";
     const state = {
         url,
         state: "unknown",
@@ -189,7 +207,11 @@ async function applyUnknown(tabId, url, errorText) {
     return state;
 }
 
-async function checkUrl(url, signal) {
+async function checkUrl(rawUrl, signal) {
+    // Điểm gửi duy nhất tới /predict: cắt query/fragment ngay tại đây,
+    // không tin nơi gọi đã cắt.
+    const url = sanitizeUrlForCheck(rawUrl);
+    if (!url) throw new Error("URL không hợp lệ để kiểm tra.");
     const res = await fetch(`${API_BASE}/predict`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -207,9 +229,15 @@ async function checkUrl(url, signal) {
     return data;
 }
 
-/* Kiểm tra một tab. force=true: bỏ qua cache (nút "Kiểm tra lại"). */
-async function maybeCheck(tabId, url, force = false) {
-    if (!url || shouldSkipUrl(url)) {
+/* Kiểm tra một tab. force=true: bỏ qua cache (nút "Kiểm tra lại").
+   manual=true: người dùng chủ động bấm kiểm tra lại — vẫn chỉ gửi URL đã
+   cắt query, nhưng được phép kiểm tra cả path nhạy cảm. Kiểm tra TỰ ĐỘNG
+   (manual=false) bỏ qua hẳn path nhạy cảm (xem url-sanitize.js).
+   Từ đây trở xuống, biến `url` LUÔN là bản đã cắt; URL đầy đủ không được
+   lưu vào lastUrlByTab/inflight/cache/tab state. */
+async function maybeCheck(tabId, rawUrl, force = false, manual = false) {
+    const url = sanitizeUrlForCheck(rawUrl);
+    if (!url || shouldSkipUrl(url) || (!manual && isSensitiveUrl(url))) {
         lastUrlByTab.set(tabId, url || "");
         await saveTabState(tabId, { url: url || "", state: "skipped", cls: "skipped", time: Date.now() });
         clearBadge(tabId);
@@ -223,7 +251,8 @@ async function maybeCheck(tabId, url, force = false) {
             const got = await chrome.storage.local.get(tabKey(tabId));
             const st = got[tabKey(tabId)];
             if (st && st.url === url && st.state && st.state !== "checking") {
-                setBadge(tabId, st.cls || "unknown");
+                if (st.cls === "skipped") clearBadge(tabId);
+                else setBadge(tabId, st.cls || "unknown");
                 return;
             }
         } catch (e) { /* ignore */ }
@@ -269,16 +298,13 @@ async function maybeCheck(tabId, url, force = false) {
     return job;
 }
 
-/* ---- Theo dõi điều hướng ---- */
+/* ---- Theo dõi điều hướng ----
+   Chỉ MỘT cơ chế: tabs.onUpdated (status "complete") + tabs.onActivated
+   bên dưới. Đã bỏ webNavigation.onCommitted (S-6: thừa quyền, kiểm tra
+   trùng cùng một trang) — popup/content không phụ thuộc webNavigation. */
 chrome.tabs.onUpdated.addListener((tabId, changeInfo, tab) => {
     if (changeInfo.status === "complete" && tab.url) {
         maybeCheck(tabId, tab.url);
-    }
-});
-
-chrome.webNavigation.onCommitted.addListener((details) => {
-    if (details.frameId === 0 && details.url) {
-        maybeCheck(details.tabId, details.url);
     }
 });
 
@@ -292,8 +318,9 @@ chrome.tabs.onActivated.addListener(async (activeInfo) => {
         const tab = await chrome.tabs.get(activeInfo.tabId);
         const got = await chrome.storage.local.get(tabKey(activeInfo.tabId));
         const st = got[tabKey(activeInfo.tabId)];
-        if (tab.url && st && st.url === tab.url && st.cls) {
-            setBadge(activeInfo.tabId, st.cls);
+        if (tab.url && st && st.url === sanitizeUrlForCheck(tab.url) && st.cls) {
+            if (st.cls === "skipped") clearBadge(activeInfo.tabId);
+            else setBadge(activeInfo.tabId, st.cls);
         } else if (tab.url) {
             maybeCheck(activeInfo.tabId, tab.url);
         }
@@ -310,7 +337,8 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
         return true; // trả lời bất đồng bộ
     }
     if (msg.type === "scamshield-recheck" && msg.tabId && msg.url) {
-        maybeCheck(msg.tabId, msg.url, true).then(() => sendResponse({ ok: true }));
+        // Người dùng chủ động bấm "Kiểm tra lại": manual=true (vẫn cắt query).
+        maybeCheck(msg.tabId, msg.url, true, true).then(() => sendResponse({ ok: true }));
         return true;
     }
     if (msg.type === "scamshield-check-now" && msg.tabId && msg.url) {
@@ -329,5 +357,25 @@ async function checkOpenTabs() {
     } catch (e) { /* ignore */ }
 }
 
-chrome.runtime.onInstalled.addListener(() => { checkOpenTabs(); });
+/* Bản cũ (<= 1.1.5) cache/lưu URL ĐẦY ĐỦ kèm query trong
+   chrome.storage.local. Khi cài/cập nhật lên bản này, xóa mọi khóa
+   cache:/reported: mà phần URL chưa được cắt, và mọi tab state chứa URL
+   kèm query/fragment — để không còn URL đầy đủ nào nằm trên máy. */
+async function purgeLegacyFullUrls() {
+    try {
+        const all = await chrome.storage.local.get(null);
+        const remove = [];
+        for (const [key, value] of Object.entries(all)) {
+            if (key.startsWith("cache:") || key.startsWith("reported:")) {
+                const stored = key.slice(key.indexOf(":") + 1);
+                if (sanitizeUrlForCheck(stored) !== stored) remove.push(key);
+            } else if (key.startsWith("tab:") && value && typeof value.url === "string" && value.url) {
+                if (sanitizeUrlForCheck(value.url) !== value.url) remove.push(key);
+            }
+        }
+        if (remove.length) await chrome.storage.local.remove(remove);
+    } catch (e) { /* dọn dẹp là tối ưu riêng tư, lỗi thì bỏ qua */ }
+}
+
+chrome.runtime.onInstalled.addListener(() => { purgeLegacyFullUrls(); checkOpenTabs(); });
 chrome.runtime.onStartup.addListener(() => { checkOpenTabs(); });
