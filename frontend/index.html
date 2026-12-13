@@ -57,7 +57,10 @@
             <span id="scanBtnLabel">Quét URL</span>
           </button>
           <p class="field-error" id="checkError" hidden><span data-icon="alert"></span><span></span></p>
-          <div class="scan-turnstile" data-turnstile></div>
+          <div id="scanCaptchaPanel" class="scan-verification" hidden>
+            <div id="scanCaptchaWidget" class="scan-turnstile" data-turnstile data-turnstile-deferred="true" data-turnstile-theme="light" data-turnstile-size="responsive"></div>
+          </div>
+          <p id="scanCaptchaError" class="scan-captcha-status" role="status" aria-live="polite" hidden></p>
         </form>
     
         <ul class="hero-ticks">

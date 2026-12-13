@@ -1,17 +1,12 @@
-// Cấu hình Cloudflare Turnstile (chống bot cho đăng nhập admin + form báo cáo).
-//
-// ⚠️⚠️⚠️ ĐÂY LÀ KHÓA TEST chính thức của Cloudflare ("luôn qua" trên mọi domain).
-// Alex PHẢI thay bằng sitekey THẬT (bắt đầu bằng "0x", tạo trong Cloudflare
-// Dashboard → Turnstile, hostname scamshield-ai.cuongvnc.cv) TRƯỚC KHI deploy
-// production. Để khóa test trên production = mọi bot đều qua được.
-// Secret key tương ứng chỉ đặt ở biến môi trường TURNSTILE_SECRET_KEY trên
-// Render (cả hai service), tuyệt đối không ghi vào code frontend.
+// Site key công khai cho quét URL và báo cáo Client; không phải secret key.
+// Secret tương ứng chỉ đặt ở TURNSTILE_SECRET_KEY trên backend.
+// Preview local có thể thay site key trong phản hồi HTTP để dùng khóa test;
+// site key thật trong source không thay đổi.
 window.TURNSTILE_SITEKEY = "0x4AAAAAAGtFPQnwxe0NO0Qo";
 
 // Render thủ công mọi phần tử [data-turnstile] trên trang bằng sitekey ở trên.
 // Script Turnstile (challenges.cloudflare.com) nạp async nên chờ tối đa ~15 giây;
-// nếu không tải được (mất mạng, bị chặn…) thì bỏ qua: form vẫn submit được với
-// captcha_token rỗng và backend là nơi quyết định chấp nhận hay từ chối.
+// Trang quét chặn gửi API khi chưa có token; backend vẫn kiểm tra token độc lập.
 (function () {
   var widgetIds = [];
   var deadline = Date.now() + 15000;
@@ -24,15 +19,23 @@ window.TURNSTILE_SITEKEY = "0x4AAAAAAGtFPQnwxe0NO0Qo";
       return;
     }
     boxes.forEach(function (box) {
+      if (box.dataset.turnstileDeferred && box.closest('[hidden]')) return;
       if (box.dataset.turnstileRendered) return;
       box.dataset.turnstileRendered = "1";
       try {
         widgetIds.push(window.turnstile.render(box, {
           sitekey: window.TURNSTILE_SITEKEY,
-          theme: "auto",
+          theme: box.dataset.turnstileTheme || "auto",
+          size: box.dataset.turnstileSize === "responsive" && box.clientWidth < 300 ? "compact" : "normal",
           language: document.documentElement.lang === "en" ? "en" : "vi",
+          callback: function (token) { box.dispatchEvent(new CustomEvent('turnstile-status', {detail:{status:'success',token:token}})); },
+          'error-callback': function () { box.dispatchEvent(new CustomEvent('turnstile-status', {detail:{status:'error'}})); },
+          'expired-callback': function () { box.dispatchEvent(new CustomEvent('turnstile-status', {detail:{status:'expired'}})); },
         }));
-      } catch (e) { /* widget lỗi thì form vẫn gửi được, backend quyết định */ }
+      } catch (e) {
+        delete box.dataset.turnstileRendered;
+        box.dispatchEvent(new CustomEvent('turnstile-status', {detail:{status:'error'}}));
+      }
     });
   }
 
@@ -44,6 +47,19 @@ window.TURNSTILE_SITEKEY = "0x4AAAAAAGtFPQnwxe0NO0Qo";
       if (widgetIds.length) widgetIds.forEach(function (id) { window.turnstile.reset(id); });
       else window.turnstile.reset();
     } catch (e) { /* không có widget thì thôi */ }
+  };
+
+  window.renderTurnstileWidgets = function (options) {
+    if (options?.reloadScript && !window.turnstile) {
+      var src = 'https://challenges.cloudflare.com/turnstile/v0/api.js';
+      document.querySelectorAll('script[src="' + src + '"]').forEach(function (script) { script.remove(); });
+      var script = document.createElement('script');
+      script.src = src;
+      script.async = true;
+      document.head.appendChild(script);
+    }
+    deadline = Date.now() + 15000;
+    renderAll();
   };
 
   if (document.readyState === "loading") {

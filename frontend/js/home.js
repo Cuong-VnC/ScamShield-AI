@@ -4,6 +4,9 @@
   let scanSeq = 0;      // bỏ qua kết quả AI về muộn của lần quét trước
   let lastScan = null;  // { value, r } – để vẽ lại khi đổi ngôn ngữ mà không gọi lại model
   let busy = false;
+  let verifying = false;
+  let verifiedScan = null;
+  let reloadTurnstile = false;
 
   const input = $("#checkInput");
   const form = $("#checkForm");
@@ -12,6 +15,62 @@
   const zone = $("#scanZone");
   const historyWrap = $("#scanHistory");
   const fieldError = $("#checkError");
+  const captchaPanel = $("#scanCaptchaPanel");
+  const captchaWidget = $("#scanCaptchaWidget");
+  const captchaStatus = $("#scanCaptchaError");
+  let captchaStatusKey = '';
+  function showCaptchaStatus(key = '', ready = false) {
+    captchaStatusKey = key;
+    captchaStatus.hidden = !key;
+    captchaStatus.textContent = key ? Language.t(key) : '';
+    captchaStatus.classList.toggle('is-ready', ready);
+  }
+  input.addEventListener("input", () => { verifiedScan = null; showCaptchaStatus(); });
+  captchaWidget.addEventListener("turnstile-status", event => {
+    if (event.detail?.status !== 'success') {
+      if (verifiedScan) showCaptchaStatus('scanCaptchaRetry');
+      verifiedScan = null;
+    }
+  });
+
+  function requestScanVerification() {
+    return new Promise(resolve => {
+      let settled = false;
+      let timeout;
+      function finish(token, failed = false) {
+        if (settled) return;
+        settled = true;
+        clearTimeout(timeout);
+        captchaWidget.removeEventListener("turnstile-status", onStatus);
+        input.removeEventListener("input", onCancel);
+        captchaPanel.hidden = true;
+        if (!token) window.resetTurnstileWidgets?.();
+        if (failed) {
+          reloadTurnstile = !window.turnstile;
+          showCaptchaStatus('scanCaptchaRetry');
+        }
+        resolve(token);
+      }
+      function onCancel() { finish(null); }
+      function onStatus(event) {
+        if (event.detail?.status === 'success' && event.detail.token) finish(event.detail.token);
+        else finish(null, true);
+      }
+      showCaptchaStatus();
+      captchaWidget.addEventListener("turnstile-status", onStatus);
+      input.addEventListener("input", onCancel);
+      try {
+        captchaPanel.hidden = false;
+        captchaPanel.scrollIntoView({block: "nearest"});
+        timeout = setTimeout(() => {
+          if (!settled && !captchaWidget.dataset.turnstileRendered) finish(null, true);
+        }, 20000);
+        window.resetTurnstileWidgets?.();
+        window.renderTurnstileWidgets?.({reloadScript: reloadTurnstile});
+        reloadTurnstile = false;
+      } catch { finish(null, true); }
+    });
+  }
 
   function setBusy(on) {
     busy = on;
@@ -37,11 +96,29 @@
   }
 
   async function runCheck(override) {
-    if (busy) return;
+    if (busy || verifying) return;
     if (override !== undefined) input.value = override;
     const val = input.value;
     if (!val.trim()) { showFieldError(true); input.focus(); return; }
     showFieldError(false);
+
+    // Verification prepares one scan; only a subsequent user action starts it.
+    if (!verifiedScan || verifiedScan.url !== val || verifiedScan.expiresAt <= Date.now()) {
+      verifiedScan = null;
+      verifying = true;
+      let token;
+      try { token = await requestScanVerification(); }
+      finally { verifying = false; }
+      if (token && input.value === val) {
+        verifiedScan = {url: val, token, expiresAt: Date.now() + 240000};
+        showCaptchaStatus('scanCaptchaReady', true);
+        btn.focus({preventScroll:true});
+      }
+      return;
+    }
+    const captchaToken = verifiedScan.token;
+    verifiedScan = null;
+    showCaptchaStatus();
 
     const seq = ++scanSeq;
     let scrolled = false;
@@ -58,7 +135,7 @@
         if (seq !== scanSeq) return;
         show(partial);
         announce(Language.t("announcePending"));
-      });
+      }, captchaToken);
       if (seq !== scanSeq) return;
       show(r);
       announce(Language.t("announceDone", { verdict: resultTitle(r) }));
@@ -268,6 +345,7 @@
 
   // Đổi ngôn ngữ: vẽ lại kết quả, số liệu, lịch sử và nhãn nút.
   Language.onChange(() => {
+    if (captchaStatusKey) showCaptchaStatus(captchaStatusKey, captchaStatusKey === 'scanCaptchaReady');
     if (lastScan) renderScanResult(box, lastScan.r, lastScan.value);
     renderHistory();
     $("#scanBtnLabel").textContent = Language.t(busy ? "scanBusy" : "scanBtn");
