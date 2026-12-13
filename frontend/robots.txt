@@ -1,0 +1,5 @@
+User-agent: *
+Disallow: /admin
+Disallow: /admin.html
+
+Sitemap: https://scamshield-ai.cuongvnc.cv/sitemap.xml

@@ -1,0 +1,169 @@
+/* Admin live integration; scoped to the Admin page. */
+body[data-page="admin"] #aiStatus { display: none; }
+[hidden] { display:none !important; }
+.admin-account { display:flex; gap:12px; align-items:center; flex-wrap:wrap; margin-left:auto; max-width:100%; }
+.admin-account > strong { color: var(--danger); }
+.live-topbar { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:14px 16px; margin-bottom:24px; }
+.live-tabs { display:flex; flex-wrap:wrap; gap:8px; min-width:0; }
+.live-tabs button { border:1px solid var(--border); border-radius:10px; padding:11px 16px; background:#fff; color:var(--text); font:inherit; font-weight:600; cursor:pointer; }
+.live-tabs button.is-active { color:white; background:var(--royal); border-color:var(--royal); }
+.live-tabs button:focus-visible { outline:3px solid #91acff; outline-offset:3px; }
+.live-muted { color:var(--muted); font-size:.95rem; line-height:1.65; overflow-wrap:anywhere; }
+.admin-filters {
+  display: grid;
+  gap: 6px;
+  width: min(100%, 240px);
+}
+.admin-filters label { color: var(--text-2); font-size: .85rem; font-weight: 700; }
+select.admin-select {
+  width: 100%;
+  min-width: 0;
+  min-height: 46px;
+  padding: 9px 13px;
+  border: 1px solid var(--border-strong);
+  border-radius: 12px;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  cursor: pointer;
+}
+select.admin-select:focus-visible { outline: 2px solid var(--royal); outline-offset: 2px; }
+.admin-select:disabled { cursor: wait; }
+@supports (appearance: base-select) and selector(::picker(select)) {
+  .admin-select,
+  .admin-select::picker(select) { appearance: base-select; }
+  .admin-select {
+    align-items: center;
+    gap: 10px;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  .admin-select::picker(select) {
+    inline-size: anchor-size(width);
+    margin-block-start: 5px;
+    padding: 5px;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    background: var(--surface);
+    color: var(--text);
+    box-shadow: var(--shadow);
+  }
+  .admin-select::picker-icon { flex: none; color: var(--royal); }
+  .admin-select:open::picker-icon { rotate: 180deg; }
+  .admin-select option {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 42px;
+    padding: 8px 10px;
+    border-radius: 8px;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  .admin-select option:hover,
+  .admin-select option:focus-visible { background: var(--surface-2); }
+  .admin-select option:checked { background: #e8eeff; color: var(--royal); font-weight: 700; }
+  .admin-select option::before {
+    content: "";
+    flex: 0 0 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--status-color, var(--royal));
+  }
+  .admin-select option[value="pending"] { --status-color: var(--warn); }
+  .admin-select option:is([value="reviewed"], [value="blacklist"]) { --status-color: var(--danger); }
+  .admin-select option:is([value="rejected"], [value="reject"]) { --status-color: var(--muted); }
+  .admin-select option::checkmark { order: 1; flex: none; margin-inline-start: auto; }
+}
+.live-dialog label { display:grid; gap:7px; color:var(--text); font-weight:600; min-width:0; }
+.live-dialog textarea { border:1px solid #becae0; border-radius:9px; background:#fff; color:var(--text); padding:11px 12px; font:inherit; min-width:0; width:100%; }
+.live-message { padding:14px 17px; border-radius:10px; background:#e9f8f0; color:#13613d; border:1px solid #a9ddc1; margin-bottom:20px; overflow-wrap:anywhere; }
+.live-message.is-error { background:#fff0f2; color:#a61b37; border-color:#f3b7c4; }
+.live-pagination { display:flex; justify-content:center; gap:10px 16px; align-items:center; flex-wrap:wrap; margin-top:24px; text-align:center; }
+.stats-charts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  margin: 20px 0 12px;
+  padding: 0;
+  list-style: none;
+}
+.stats-charts.is-detailed { grid-template-areas: "reports scans" "accounts scans" "rules rules"; }
+.stats-chart {
+  min-width: 0;
+  padding: 18px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: var(--shadow-sm);
+}
+.stats-charts.is-detailed .stats-chart[data-group="reports"] { grid-area: reports; }
+.stats-charts.is-detailed .stats-chart[data-group="scans"] { grid-area: scans; }
+.stats-charts.is-detailed .stats-chart[data-group="accounts"] { grid-area: accounts; }
+.stats-charts.is-detailed .stats-chart[data-group="rules"] { grid-area: rules; }
+.stats-chart h3 { margin: 0 0 14px; font-size: 1rem; }
+.stats-chart-values { display: grid; gap: 12px; margin: 0; padding: 0; list-style: none; }
+.stats-chart-row,
+.stats-chart-scale { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
+.stats-chart-row { margin-bottom: 5px; color: var(--text-2); font-size: .84rem; }
+.stats-chart-row strong { color: var(--text); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.stats-chart-track {
+  display: block;
+  height: 8px;
+  overflow: hidden;
+  border-radius: 99px;
+  background: var(--surface-2);
+}
+.stats-chart-track.is-unavailable { border: 1px dashed var(--border-strong); background: var(--surface); }
+.stats-chart-fill { display: block; width: var(--bar-size); height: 100%; border-radius: inherit; background: var(--royal-500); }
+.stats-chart-fill.is-positive { background: var(--safe); }
+.stats-chart-fill.is-warning { background: var(--warn); }
+.stats-chart-fill.is-danger { background: var(--danger); }
+.stats-chart-scale {
+  margin-top: 7px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+  font-size: .72rem;
+}
+.live-dialog {
+  border:1px solid var(--border); border-radius:18px; padding:clamp(16px,4.5vw,28px);
+  width:min(560px,calc(100vw - 24px - env(safe-area-inset-left) - env(safe-area-inset-right)));
+  max-height:90vh; max-height:calc(100dvh - 24px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+  overflow:auto; color:var(--text); box-shadow:0 24px 90px #07173844;
+}
+.live-dialog::backdrop { background:#07173888; }
+.live-dialog h2 { margin-bottom:16px; font-size:clamp(1.15rem,4vw,1.45rem); }
+.live-dialog label { margin:14px 0; }
+.live-dialog-actions { display:flex; flex-wrap:wrap; gap:10px; justify-content:flex-end; margin-top:20px; }
+.live-url { overflow-wrap:anywhere; }
+.live-report-text { white-space: pre-wrap; overflow-wrap: anywhere; }
+.live-inline-note { margin-top:12px; padding:12px; background:#f4f6fc; border-radius:8px; overflow-wrap:anywhere; }
+.live-badge { display:inline-block; max-width:100%; font-size:.85rem; font-weight:700; padding:5px 9px; border-radius:1px; background:#edf2fa; color:#314469; }
+.live-badge.bad { background:#ffe8ed; color:#a51b39; }.live-badge.good { background:#e4f7ec; color:#13613d; }.live-badge.pending { background:#fff3d9; color:#805600; }
+button:disabled { cursor:wait; opacity:.58; }
+@media (max-width: 768px) {
+  .admin-filters { width: 100%; }
+  .stats-charts { grid-template-columns: minmax(0, 1fr); }
+  .stats-charts.is-detailed { grid-template-areas: "reports" "scans" "accounts" "rules"; }
+}
+@media (max-width:720px){
+  .live-topbar { align-items:stretch; flex-direction:column; }
+  .live-tabs { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,135px),1fr)); gap:8px; }
+  .live-tabs button { padding:10px 12px; min-height:44px; text-align:center; }
+  .live-topbar > .btn { width:100%; min-height:44px; }
+  .admin-account { font-size:.9rem; gap:10px; }
+  .admin-toolbar > .btn { width:100%; min-height:44px; }
+  .admin-report-actions .btn { flex:1 1 auto; }
+}
+@media (max-width:480px){
+  .live-dialog-actions { flex-direction:column-reverse; align-items:stretch; }
+  .live-dialog-actions .btn { width:100%; min-height:44px; }
+  .live-pagination { justify-content:space-between; }
+  #pageInfo { order:-1; width:100%; font-size:.88rem; color:var(--muted); }
+  .live-pagination .btn { flex:1 1 0; min-height:42px; }
+}
+@media (hover:none),(pointer:coarse){
+  select.admin-select,.live-dialog textarea {
+    font-size:max(16px,1rem);
+  }
+}

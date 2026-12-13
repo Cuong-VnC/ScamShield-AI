@@ -1,0 +1,7 @@
+# ScamShield-AI — liên hệ báo cáo lỗ hổng bảo mật (RFC 9116)
+# TODO (Alex): thay địa chỉ email placeholder bên dưới bằng email thật của anh
+# trước khi deploy production, để người phát hiện lỗ hổng liên hệ được.
+Contact: mailto:TODO-DIEN-EMAIL-CUA-ALEX@example.com
+Expires: 2027-12-31T23:59:59.000Z
+Preferred-Languages: vi, en
+Canonical: https://scamshield-ai.cuongvnc.cv/.well-known/security.txt
