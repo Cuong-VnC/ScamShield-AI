@@ -75,12 +75,12 @@ function renderAiLine(r) {
       <button type="button" class="btn btn-ghost btn-xs" data-action="retry-ai">${ico("refresh")}<span>${T("aiRetry")}</span></button></div>`;
   if (r.aiState !== "ok") return "";
   const ai = r.ai;
-  const chips = [`<span class="ai-chip">${ico("cpu")}${T("chipSource", { src: Language.source(ai.source) })}</span>`];
+    const chips = [];
   if (typeof ai.risk_level === "string") chips.push(`<span class="ai-chip">${T("chipRisk", { risk: Language.risk(ai.risk_level) })}</span>`);
   const nn = ai.technical_report?.nn_probability;
   if (ai.source === "ai_analysis" && isProbability(nn))
     chips.push(`<span class="ai-chip" title="${T("chipNnTip")}">${T("chipNn", { p: (nn * 100).toLocaleString(Language.locale(), { maximumFractionDigits: 1 }) })}</span>`);
-  return `<div class="ai-line ok">${chips.join("")}</div>`;
+    return chips.length ? `<div class="ai-line ok">${chips.join("")}</div>` : "";
 }
 
 // ---------- Thông tin tên miền chi tiết (domain_info của backend) ----------
@@ -95,7 +95,7 @@ function renderDomainInfo(info) {
     const d = new Date(iso + (iso.length === 10 ? "T00:00:00" : ""));
     return isNaN(d) ? iso : d.toLocaleDateString(Language.locale());
   };
-  const dns = info.dns || {}, whois = info.whois || {}, tls = info.tls || {}, http = info.http || {};
+  const dns = info.dns || {}, whois = info.whois || {}, http = info.http || {};
   const statuses = { active: "diActive", inactive: "diInactive", nonexistent: "diNonexistent" };
   const statusKey = typeof info.status === "string" && Object.hasOwn(statuses, info.status) ? statuses[info.status] : null;
   const ip = http.ip_info;
@@ -110,12 +110,6 @@ function renderDomainInfo(info) {
       [L("diUpdated"), date(whois.updated)], [L("diRegistrar"), val(whois.registrar)],
       [L("diAge"), Number.isFinite(whois.age_days) ? Language.t("diDays", { n: fmt(whois.age_days) }) : NF],
       [L("diNs"), list(whois.name_servers)],
-    ]],
-      [L("diTls"), [
-      [L("diValid"), !tls.checked ? NF : tls.valid === true
-        ? L("diValidYes")
-        : tls.valid === false ? L("diValidNo") : NF],
-      [L("diTlsExpires"), date(tls.expires)],
     ]],
     ["HTTP", [
       [L("diReachable"), http.reachable === true ? L("diYes") : http.reachable === false ? Language.t("diUnreachable", { error: Language.probeError(http.error) }) : NF],
@@ -137,7 +131,7 @@ function renderDomainInfo(info) {
       <h5>${esc(title)}</h5>
       <dl>${rows.map(([k, v]) => `<dt>${esc(k)}</dt><dd class="${v === NF ? "nf" : ""}">${esc(v)}</dd>`).join("")}</dl>
     </div>`).join("");
-  return `<details class="di"><summary>${ico("globe")}<span>${T("diSummary")}</span> <small>DNS · WHOIS · TLS · HTTP</small></summary><div class="di-body">${body}</div></details>`;
+  return `<details class="di"><summary>${ico("globe")}<span>${T("diSummary")}</span> <small>DNS · WHOIS · HTTP</small></summary><div class="di-body">${body}</div></details>`;
 }
 
 function renderScanResult(box, r, value) {
