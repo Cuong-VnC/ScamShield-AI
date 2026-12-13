@@ -9,13 +9,12 @@ from fastapi import APIRouter, Depends, Request
 from pydantic import BaseModel
 
 from backend.shared.supabase_store import SupabaseStore, get_store
-from backend.shared.url_rules import canonical_url, lookup_admin_rule
+from backend.shared.dataset_urls import dataset_url
 from backend.src.api_protection import ApiError, analysis_slot, log_failure
 from backend.src.dataset_store import Dataset, lookup_url
 from backend.src.domain_info import get_domain_info, resolve_dns
 from backend.src.features import get_advanced_insights
 from backend.src.network_safety import UnsafeTarget, ip_literal, public_addresses
-from backend.src.reputation import check_google_safe_browsing, check_urlhaus
 
 
 router = APIRouter()
@@ -125,10 +124,26 @@ def domain_info(url: str = ""):
 
 
 def _analyze_client_target(target: Target, request: Request, store: SupabaseStore) -> dict:
-    dataset = lookup_url(store, target.lookup_urls)
+    urls = tuple(dict.fromkeys((*target.lookup_urls, dataset_url(target.url))))
+    database_fallback = False
+    try:
+        dataset = lookup_url(store, urls)
+    except ApiError as exc:
+        if exc.code != "DATASET_UNAVAILABLE":
+            raise
+        log_failure("dataset_lookup_failed_using_ai", exc)
+        dataset = None
+        database_fallback = True
     if dataset is not None:
         return _dataset_verdict(target.input_url, dataset)
 
+    result = _analyze_model_target(target, request)
+    if database_fallback:
+        result["database_fallback"] = True
+    return result
+
+
+def _analyze_model_target(target: Target, request: Request) -> dict:
     dns_result = resolve_dns(target.host)
     _require_public_target(target.host, dns_result)
     info = get_domain_info(target.url, dns_result=dns_result)
@@ -143,10 +158,6 @@ def _analyze_client_target(target: Target, request: Request, store: SupabaseStor
                         "(DNS không phân giải được) — không thể truy cập."),
             "source": "domain_check",
         }
-
-    reputation = check_urlhaus(target.url) or check_google_safe_browsing(target.url)
-    if reputation is not None:
-        return _with_domain_info({"url": target.input_url, **reputation}, info)
 
     pipeline = request.app.state.pipeline
     if pipeline is None:
@@ -175,18 +186,7 @@ def _analyze_client_target(target: Target, request: Request, store: SupabaseStor
 def predict(body: URLRequest, request: Request, store: SupabaseStore = Depends(get_store)):
     with analysis_slot():
         target = parse_target(body.url)
-        # Keep input validation/network safeguards; Admin decisions override datasets and AI.
-        # A database failure propagates instead of being mistaken for a missing rule.
-        rule = lookup_admin_rule(target.url, store)
-        if rule is not None:
-            result = {
-                **rule, "url": target.input_url,
-                "technical_report": {**_technical_report(), **rule.get("technical_report", {})},
-            }
-        else:
-            # Preserve the Client pipeline's URL spelling/case for inference and dataset matching.
-            result = _analyze_client_target(target, request, store)
-        store.insert("scamshield_scans", {
-            "user_id": None, "url": canonical_url(target.url), "result": result,
-        })
-        return result
+        # Read datasets directly; use AI when datasets cannot be reached or read.
+        # Preserve URL spelling/case for exact matching and model inference.
+        # Scan history stays in the browser; scanning never writes a server log.
+        return _analyze_client_target(target, request, store)

@@ -3,7 +3,7 @@ from fastapi import APIRouter, Depends, Response
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from backend.shared.supabase_store import get_store
-from backend.shared.url_rules import canonical_url
+from backend.shared.dataset_urls import dataset_url
 
 router = APIRouter(tags=["Client reports"])
 
@@ -16,7 +16,7 @@ class ReportInput(BaseModel):
     @field_validator("url")
     @classmethod
     def normalize(cls, value):
-        return canonical_url(value)
+        return dataset_url(value)
 
 
 @router.post("/api/reports", status_code=201)

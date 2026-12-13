@@ -14,7 +14,7 @@ import numpy as np
 
 from backend.src.features import (
     FEATURE_NAMES, extract_features, f2_doc, load_tokenizer_json, pad_post,
-    registrable_domain, skeletonize, texts_to_char_sequences,
+    skeletonize, texts_to_char_sequences,
 )
 from backend.src.tfidf_compat import repair_tfidf_idf
 
@@ -40,9 +40,7 @@ class Pipeline:
     def predict(self, url: str) -> tuple[str, float, float, str]:
         # Notebook 08 lowercases model input. Dataset lookup uses a separate URL.
         u = str(url).strip().lower()
-        if registrable_domain(u) in self.trusted_domains:
-            return "Safe", 0.0, 0.0, "whitelist"
-
+        # The dataset layer handles known safe URLs; all remaining URLs use AI.
         with self._lock:
             skel = skeletonize(u)
             feats = np.array([extract_features(u)], dtype=np.float32)
