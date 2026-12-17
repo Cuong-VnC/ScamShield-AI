@@ -15,7 +15,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/admin/css/style.css">
-  <link rel="stylesheet" href="/admin/css/admin-live.css?v=5">
+  <link rel="stylesheet" href="/admin/css/admin-live.css?v=7">
 </head>
 <body data-page="admin">
 <header id="site-header"></header>
@@ -73,12 +73,13 @@
   <h2>Duyệt báo cáo</h2><p id="reviewUrl" class="mono live-url"></p><div id="reviewReason"></div>
   <label>Quyết định
     <select id="reviewDecision" class="admin-select">
-      <option value="blacklist">Duyệt và đưa vào blacklist</option>
-      <option value="reject">Từ chối báo cáo</option>
+      <option value="blacklist">Độc hại</option>
+      <option value="whitelist">An toàn</option>
+      <option value="reject">Chưa xác minh - từ chối báo cáo</option>
     </select>
   </label>
   <label>Ghi chú quản trị<textarea id="reviewNote" maxlength="2000" rows="4"></textarea></label>
-  <p class="live-muted">Duyệt blacklist tạo quy tắc độc hại cho URL này. Từ chối báo cáo không tạo whitelist.</p>
+  <p class="live-muted">Chọn “Độc hại” hoặc “An toàn” để cập nhật phân loại URL. Từ chối báo cáo giữ nguyên phân loại hiện tại.</p>
   <p id="reviewFormError" class="admin-error" role="alert" hidden></p>
   <div class="live-dialog-actions"><button type="button" class="btn btn-ghost btn-sm" data-close="reviewDialog">Hủy</button><button type="submit" class="btn btn-primary btn-sm">Lưu quyết định</button></div>
 </form></dialog>
