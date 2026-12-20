@@ -48,6 +48,12 @@ select.admin-select:focus-visible { outline: 2px solid var(--royal); outline-off
     color: var(--text);
     box-shadow: var(--shadow);
   }
+  #reviewDecision::picker(select) {
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+    scrollbar-color: #aab8cf var(--bg-soft);
+  }
   .admin-select::picker-icon { flex: none; color: var(--royal); }
   .admin-select:open::picker-icon { rotate: 180deg; }
   .admin-select option {
@@ -72,6 +78,7 @@ select.admin-select:focus-visible { outline: 2px solid var(--royal); outline-off
   }
   .admin-select option[value="pending"] { --status-color: var(--warn); }
   .admin-select option:is([value="reviewed"], [value="blacklist"]) { --status-color: var(--danger); }
+  #reviewDecision option[value="whitelist"] { --status-color: var(--safe); }
   .admin-select option:is([value="rejected"], [value="reject"]) { --status-color: var(--muted); }
   .admin-select option::checkmark { order: 1; flex: none; margin-inline-start: auto; }
 }
