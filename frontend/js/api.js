@@ -100,12 +100,15 @@ const AiApi = (() => {
     return fetchJson("/stats", { cache: "no-store" }, STATS_TIMEOUT);
   }
 
-  function report(url, reason, captchaToken) {
+  // images: mảng data URL ảnh minh chứng (tùy chọn, tối đa 3, đã nén ở report.js).
+  function report(url, reason, captchaToken, images = []) {
+    const body = { url, reason, captcha_token: captchaToken || "" };
+    if (images.length) body.images = images;
     return fetchJson("/api/reports", {
       method: "POST", cache: "no-store", credentials: "omit", redirect: "error",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ url, reason, captcha_token: captchaToken || "" }),
-    }, 25000).then(data => {
+      body: JSON.stringify(body),
+    }, images.length ? 90000 : 25000).then(data => {
       if (typeof data.id !== "string" || data.status !== "pending" || typeof data.created_at !== "string")
         throw apiError("invalid", "Phản hồi gửi báo cáo không hợp lệ.");
       return data;
