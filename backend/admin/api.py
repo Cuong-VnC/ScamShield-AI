@@ -9,6 +9,7 @@ from backend.admin.auth import admin_session, require_admin
 from backend.admin.login_guard import (
     check_login_allowed, record_login_failure, record_login_success,
 )
+from backend.shared.report_images import load_data_urls
 from backend.shared.supabase_store import get_store
 from backend.shared.turnstile import verify_turnstile
 from backend.src.api_protection import ApiError
@@ -91,6 +92,17 @@ def reports(status: Literal["pending", "reviewed", "rejected"] | None = None,
             page: int = Query(1, ge=1, le=100000), page_size: int = Query(20, ge=1, le=100),
             admin=Depends(require_admin), store=Depends(get_store)):
     return page_result(store, REPORTS, page, page_size, {"status": "eq." + status} if status else None)
+
+
+@router.get("/reports/{report_id}/images")
+def report_images(report_id: UUID, response: Response, admin=Depends(require_admin),
+                  store=Depends(get_store)):
+    response.headers["Cache-Control"] = "no-store"
+    rows, _ = store.rows(REPORTS, filters={"id": "eq." + str(report_id)},
+                         select="image_paths", limit=1, order=None)
+    if not rows:
+        raise ApiError(404, "Report not found", "NOT_FOUND")
+    return {"images": load_data_urls(store, rows[0].get("image_paths") or [])}
 
 
 @router.patch("/reports/{report_id}")

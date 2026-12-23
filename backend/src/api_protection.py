@@ -227,6 +227,14 @@ class RateLimiter:
 # Render để mỗi IP có bucket riêng, tránh kẻ tấn công chiếm bucket chung.
 DEFAULT_ROUTE_LIMITS = {
     ("POST", "/api/admin/auth/login"): (5, 5 / 60, 10, 10 / 60),
+    # Báo cáo có thể kèm ảnh (body tới ~6 MB): burst 5, nạp 5/phút/IP.
+    ("POST", "/api/reports"): (5, 5 / 60, 20, 20 / 60),
+}
+
+# Route được nhận body lớn hơn MAX_BODY_BYTES: (số byte tối đa, giây chờ body).
+# /api/reports: 3 ảnh x 1.5 MB, base64 tăng 4/3, cộng phần JSON còn lại.
+ROUTE_BODY_LIMITS = {
+    ("POST", "/api/reports"): (6_400_000, 30),
 }
 
 
@@ -281,14 +289,15 @@ class RequestProtection:
                     return
             if guarded and method == "POST":
                 body = bytearray()
+                max_body, body_timeout = ROUTE_BODY_LIMITS.get((method, path), (MAX_BODY_BYTES, BODY_TIMEOUT))
                 try:
-                    with anyio.fail_after(BODY_TIMEOUT):
+                    with anyio.fail_after(body_timeout):
                         while True:
                             message = await receive()
                             if message["type"] == "http.disconnect":
                                 return
                             chunk = message.get("body", b"")
-                            if len(body) + len(chunk) > MAX_BODY_BYTES:
+                            if len(body) + len(chunk) > max_body:
                                 response = error_response(413, "Request body too large", "INVALID_REQUEST")
                                 await response(scope, receive, send_with_id)
                                 return

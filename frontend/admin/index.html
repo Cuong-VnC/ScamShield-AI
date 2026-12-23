@@ -15,7 +15,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/admin/css/style.css">
-  <link rel="stylesheet" href="/admin/css/admin-live.css?v=7">
+  <link rel="stylesheet" href="/admin/css/admin-live.css?v=8">
 </head>
 <body data-page="admin">
 <header id="site-header"></header>
@@ -71,6 +71,7 @@
 </main>
 <dialog id="reviewDialog" class="live-dialog"><form id="reviewForm">
   <h2>Duyệt báo cáo</h2><p id="reviewUrl" class="mono live-url"></p><div id="reviewReason"></div>
+  <div id="reviewImages" class="live-report-images" hidden></div>
   <label>Quyết định
     <select id="reviewDecision" class="admin-select">
       <option value="blacklist">Độc hại</option>
@@ -83,9 +84,13 @@
   <p id="reviewFormError" class="admin-error" role="alert" hidden></p>
   <div class="live-dialog-actions"><button type="button" class="btn btn-ghost btn-sm" data-close="reviewDialog">Hủy</button><button type="submit" class="btn btn-primary btn-sm">Lưu quyết định</button></div>
 </form></dialog>
+<dialog id="imageDialog" class="live-dialog live-image-dialog" aria-label="Ảnh minh chứng">
+  <img id="imageDialogImg" alt="">
+  <div class="live-dialog-actions"><button type="button" class="btn btn-ghost btn-sm" data-close="imageDialog">Đóng</button></div>
+</dialog>
 <footer id="site-footer"></footer>
 <script src="/admin/js/dictionaries.js"></script><script src="/admin/js/url-analyzer.js"></script><script src="/admin/js/api.js"></script><script src="/admin/js/language.js"></script><script src="/admin/js/common.js"></script>
 <script src="/admin/js/report-categories.js?v=2"></script>
 <script src="/admin/js/turnstile-config.js"></script>
-<script src="/admin/js/admin-config.js"></script><script src="/admin/js/admin-api.js"></script><script src="/admin/js/admin.js?v=4"></script>
+<script src="/admin/js/admin-config.js"></script><script src="/admin/js/admin-api.js"></script><script src="/admin/js/admin.js?v=5"></script>
 </body></html>

@@ -111,6 +111,38 @@ class SupabaseStore:
         return self._request("POST", "/rest/v1/rpc/" + name, service=True,
                              payload=payload or {})[0]
 
+    # ---------- Storage (bucket riêng tư, chỉ dùng service key) ----------
+    def _storage(self, method, path, *, content=None, content_type=None, payload=None):
+        key = self.service_key
+        if not self.url or not key or supabase_key_kind(key) not in {"secret", "service_role"}:
+            raise ApiError(503, "Server storage key is not configured", "STORAGE_NOT_READY")
+        headers = {"apikey": key, "Authorization": f"Bearer {key}"}
+        if content_type:
+            headers["Content-Type"] = content_type
+            headers["x-upsert"] = "false"
+        try:
+            with httpx.Client(timeout=20, follow_redirects=False) as client:
+                response = client.request(method, self.url.rstrip("/") + "/storage/v1/" + path,
+                                          headers=headers, content=content, json=payload)
+        except httpx.RequestError as exc:
+            log_failure("client_storage_unreachable", exc)
+            raise ApiError(503, "Supabase is temporarily unavailable", "STORAGE_UNAVAILABLE") from None
+        if response.status_code >= 400:
+            raise ApiError(503, "File storage request failed; check bucket migration",
+                           "STORAGE_UNAVAILABLE")
+        return response
+
+    def upload_object(self, bucket, path, data, content_type):
+        self._storage("POST", f"object/{bucket}/{path}", content=data, content_type=content_type)
+
+    def download_object(self, bucket, path):
+        response = self._storage("GET", f"object/authenticated/{bucket}/{path}")
+        return response.content, response.headers.get("content-type", "")
+
+    def remove_objects(self, bucket, paths):
+        if paths:
+            self._storage("DELETE", f"object/{bucket}", payload={"prefixes": list(paths)})
+
 
 def get_store():
     return SupabaseStore()

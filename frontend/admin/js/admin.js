@@ -46,7 +46,7 @@
     // form.reset() xóa token Turnstile cũ; reset widget để cấp token mới.
     window.resetTurnstileWidgets?.();
     for(const id of ['adminReports','adminStats','rulesState'])byId(id).textContent='';
-    if(byId('reviewDialog').open)byId('reviewDialog').close();
+    for(const id of ['imageDialog','reviewDialog'])if(byId(id).open)byId(id).close();
     note();note('',false,'adminLoginError');
   }
   async function showDashboard(){
@@ -82,10 +82,33 @@
     const labels = {pending:'Chờ duyệt', reviewed:'Đã duyệt', rejected:'Đã từ chối'};
     return badge(labels[status] || status, status === 'pending' ? 'pending' : '');
   }
+  const imageCount=row=>Array.isArray(row.image_paths)?row.image_paths.length:0;
+  // Ảnh minh chứng được tải theo yêu cầu (API trả data URL; CSP chỉ cho img-src data:).
+  async function showImages(reportId,container){
+    const epoch=state.epoch;
+    container.hidden=false;container.innerHTML='<p class="live-muted">Đang tải ảnh…</p>';
+    try{
+      const data=await AdminApi.request('/api/admin/reports/'+encodeURIComponent(reportId)+'/images');
+      if(!validEpoch(epoch)||!container.isConnected)return;
+      const images=Array.isArray(data?.images)?data.images.filter(src=>typeof src==='string'&&/^data:image\/(jpeg|png|webp);base64,/.test(src)):[];
+      container.replaceChildren(...images.map((src,index)=>{
+        const link=document.createElement('button');link.type='button';link.className='live-report-image';
+        link.setAttribute('aria-label',`Phóng to ảnh minh chứng ${index+1}`);
+        const img=document.createElement('img');img.src=src;img.alt=`Ảnh minh chứng ${index+1}`;img.loading='lazy';
+        link.append(img);link.addEventListener('click',()=>openImage(src,index+1));return link;
+      }));
+      if(!images.length)container.innerHTML='<p class="live-muted">Không tải được ảnh minh chứng.</p>';
+    }catch(error){if(validEpoch(epoch)&&container.isConnected)container.innerHTML=`<p class="live-muted">${esc(errorText(error))}</p>`;}
+  }
+  function openImage(src,n){
+    const dialog=byId('imageDialog'),img=byId('imageDialogImg');
+    img.src=src;img.alt=`Ảnh minh chứng ${n}`;dialog.showModal();
+  }
   function renderReports(items){
     byId('adminReports').innerHTML=items.length?items.map(row=>`<article class="admin-report">
       <div class="admin-report-top"><p class="admin-report-url mono">${esc(row.url)}</p>${reportBadge(row)}</div>
       ${renderReportReason(row.reason)}<p class="live-muted">Gửi lúc ${esc(date(row.created_at))} · ${esc(row.user_id||'Khách không đăng nhập')}</p>
+      ${imageCount(row)?`<p><button type="button" class="btn btn-ghost btn-sm" data-images="${esc(row.id)}">Xem ${imageCount(row)} ảnh minh chứng</button></p><div class="live-report-images" data-images-for="${esc(row.id)}" hidden></div>`:''}
       ${row.admin_note?`<p class="live-inline-note">Ghi chú Admin: ${esc(row.admin_note)}</p>`:''}
       ${row.reviewed_at?`<p class="live-muted">Đã xử lý: ${esc(date(row.reviewed_at))}</p>`:''}
       ${row.status==='pending'?`<div class="admin-report-actions"><button type="button" class="btn btn-primary btn-sm" data-review="${esc(row.id)}">Duyệt báo cáo</button></div>`:''}
@@ -249,10 +272,18 @@
     catch(error){if(validEpoch(epoch))note(errorText(error),true,errorId);}finally{button.disabled=false;}
   }
   byId('adminReports').addEventListener('click',event=>{
+    const imagesButton=event.target.closest('[data-images]');
+    if(imagesButton){
+      const container=[...byId('adminReports').querySelectorAll('[data-images-for]')].find(el=>el.dataset.imagesFor===imagesButton.dataset.images);
+      if(container){imagesButton.remove();showImages(imagesButton.dataset.images,container);}
+      return;
+    }
     const button=event.target.closest('[data-review]');if(!button)return;
     const row=state.rows.get(button.dataset.review);if(!row)return;
     state.reportId=row.id;byId('reviewUrl').textContent=row.url;
     byId('reviewReason').innerHTML=renderReportReason(row.reason);
+    const reviewImages=byId('reviewImages');reviewImages.replaceChildren();reviewImages.hidden=true;
+    if(imageCount(row))showImages(row.id,reviewImages);
     byId('reviewDecision').value='blacklist';byId('reviewNote').value='';note('',false,'reviewFormError');byId('reviewDialog').showModal();
   });
   byId('reviewForm').addEventListener('submit',event=>submitDialog(event,'reviewFormError','reviewDialog',()=>
