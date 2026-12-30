@@ -19,7 +19,7 @@
  * /magic-link, /password-reset) — lớp phòng thủ thêm trên việc cắt query.
  */
 
-importScripts("config.js", "url-sanitize.js");
+importScripts("config.js", "url-sanitize.js", "report-draft.js");
 
 const API_BASE = SCAMSHIELD_CONFIG.API_BASE;
 const SITE_URL = SCAMSHIELD_CONFIG.SITE_URL;

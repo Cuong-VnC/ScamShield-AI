@@ -1,48 +1,9 @@
-/**
- * ScamShield-AI — popup.
- * Popup KHÔNG tự gọi API kiểm tra: nó chỉ hiển thị kết quả mà background
- * service worker đã kiểm tra sẵn cho tab hiện tại (kiểm tra chủ động).
- * Nút "Kiểm tra lại" yêu cầu background kiểm tra lại, bỏ qua cache.
- *
- * Ngoại lệ duy nhất: nút "Gửi báo cáo" gọi TRỰC TIẾP POST /api/reports
- * (Client, không cần đăng nhập) để báo cáo URL này tới Admin. Theo cấu
- * trúc API, Client chỉ gửi { url, reason } — không gửi status, decision
- * hay quyền quản trị. Trạng thái ban đầu của báo cáo là pending.
- *
- * Quyền riêng tư (S-5): mọi URL popup dùng — gửi báo cáo, khóa chống gửi
- * trùng trong storage, link "Xem đầy đủ" (?scan=), message nhờ background
- * kiểm tra — đều là bản ĐÃ CẮT query/fragment (sanitizeUrlForCheck trong
- * url-sanitize.js, nạp trước popup.js ở popup.html). Popup không hiển thị
- * URL đầy đủ và không gửi cookie/nội dung trang đi đâu; fetch duy nhất là
- * POST /api/reports tới API_BASE trong config.js.
- */
-
-const API_BASE = SCAMSHIELD_CONFIG.API_BASE;
+/** ScamShield popup: scans run in the background. Reports continue on
+ * the website, where the user completes Turnstile before submitting. */
 const SITE_URL = SCAMSHIELD_CONFIG.SITE_URL;
 
-// Giới hạn tần suất gửi báo cáo (theo cấu trúc API): mỗi URL chỉ báo cáo
-// lại sau 24 giờ. Lưu dấu trên máy người dùng (chrome.storage.local).
-const REPORT_TIMEOUT_MS = 30000;
-const REPORT_COOLDOWN_MS = 24 * 60 * 60 * 1000;
-
-// Khóa chống gửi trùng luôn dựng từ URL đã cắt query/fragment.
-function reportKey(url) { return "reported:" + (sanitizeUrlForCheck(url) || ""); }
-
-// URL của tab hiện tại, đã cắt query/fragment (null nếu không phải http/https).
 function sanitizedTabUrl() {
     return sanitizeUrlForCheck(currentTab && currentTab.url);
-}
-
-async function getReportedAt(url) {
-    try {
-        const got = await chrome.storage.local.get(reportKey(url));
-        const t = got[reportKey(url)];
-        return typeof t === "number" ? t : 0;
-    } catch (e) { return 0; }
-}
-
-async function setReportedAt(url) {
-    try { await chrome.storage.local.set({ [reportKey(url)]: Date.now() }); } catch (e) { /* ignore */ }
 }
 
 function showReportStatus(text, isError) {
@@ -50,38 +11,6 @@ function showReportStatus(text, isError) {
     el.hidden = false;
     el.textContent = text;
     el.style.color = isError ? "var(--danger)" : "var(--primary)";
-}
-
-async function sendReport(rawUrl, reason) {
-    // Cắt query/fragment ngay tại điểm gửi, không tin nơi gọi đã cắt.
-    const url = sanitizeUrlForCheck(rawUrl);
-    if (!url) throw new Error("Trang này không có URL http(s) để báo cáo.");
-    const controller = new AbortController();
-    const timeoutId = setTimeout(() => controller.abort(), REPORT_TIMEOUT_MS);
-    try {
-        const res = await fetch(`${API_BASE}/api/reports`, {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ url, reason }),
-            signal: controller.signal,
-        });
-        clearTimeout(timeoutId);
-        let data = null;
-        try { data = await res.json(); } catch (e) { /* ignore */ }
-        if (res.status === 404) {
-            throw new Error("Máy chủ chưa hỗ trợ báo cáo (API /api/reports chưa được triển khai trên backend hiện tại).");
-        }
-        if (res.status === 429) {
-            throw new Error("Bạn gửi báo cáo quá nhanh, thử lại sau ít phút.");
-        }
-        if (!res.ok) {
-            throw new Error((data && data.detail) || `Máy chủ trả về lỗi HTTP ${res.status}`);
-        }
-        return data;
-    } catch (err) {
-        clearTimeout(timeoutId);
-        throw err;
-    }
 }
 
 const $ = (id) => document.getElementById(id);
@@ -248,7 +177,7 @@ document.addEventListener("DOMContentLoaded", async () => {
         refresh();
     });
 
-    // ---- Báo cáo URL này tới Admin (POST /api/reports, không cần đăng nhập) ----
+    // ---- Mở form báo cáo trên web để xác minh và gửi ----
     // Ô báo cáo ẩn mặc định cho gọn; bấm nút cờ 🚩 để mở/đóng.
     const reportToggleBtn = $("reportToggleBtn");
     const reportBox = $("reportBox");
@@ -259,15 +188,6 @@ document.addEventListener("DOMContentLoaded", async () => {
     const reportBtn = $("reportBtn");
     const reportReason = $("reportReason");
     let reporting = false;
-    if (sanitizedTabUrl()) {
-        const reportedAt = await getReportedAt(sanitizedTabUrl());
-        if (reportedAt && Date.now() - reportedAt < REPORT_COOLDOWN_MS) {
-            reportBtn.disabled = true;
-            reportReason.disabled = true;
-            reportToggleBtn.disabled = true;
-            reportToggleBtn.title = "Bạn đã báo cáo URL này rồi (mỗi URL chỉ báo cáo lại sau 24 giờ).";
-        }
-    }
     reportBtn.addEventListener("click", async () => {
         if (!sanitizedTabUrl() || reporting) return;
         const reason = (reportReason.value || "").trim();
@@ -278,21 +198,21 @@ document.addEventListener("DOMContentLoaded", async () => {
         }
         reporting = true;
         reportBtn.disabled = true;
-        reportBtn.textContent = "Đang gửi…";
+        reportBtn.textContent = "Đang mở…";
         try {
-            await sendReport(sanitizedTabUrl(), reason);
-            await setReportedAt(sanitizedTabUrl());
-            reportReason.disabled = true;
-            showReportStatus("Đã gửi báo cáo. Trạng thái: chờ duyệt (pending) — Admin sẽ xem xét và đưa vào blacklist nếu đúng.", false);
+            const result = await chrome.runtime.sendMessage({
+                type: "scamshield-open-report-form", url: sanitizedTabUrl(), reason,
+            });
+            if (!result || !result.ok) throw new Error(result && result.error || "Không mở được trang báo cáo.");
+            showReportStatus("Đã mở form trên web. Hãy xác minh Cloudflare và bấm Gửi báo cáo tại đó.", false);
         } catch (err) {
             reportBtn.disabled = false;
-            const msg = err && err.name === "AbortError"
-                ? "Quá 30 giây chưa gửi được báo cáo, thử lại sau."
-                : (err && err.message) || "Không gửi được báo cáo.";
+            const msg = (err && err.message) || "Không mở được trang báo cáo.";
             showReportStatus(msg, true);
         } finally {
             reporting = false;
-            reportBtn.textContent = "Gửi báo cáo";
+            reportBtn.textContent = "Tiếp tục xác minh";
+            reportBtn.disabled = false;
         }
     });
 });
