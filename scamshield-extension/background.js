@@ -212,9 +212,13 @@ async function checkUrl(rawUrl, signal) {
     // không tin nơi gọi đã cắt.
     const url = sanitizeUrlForCheck(rawUrl);
     if (!url) throw new Error("URL không hợp lệ để kiểm tra.");
-    const res = await fetch(`${API_BASE}/predict`, {
+    const extensionId = chrome.runtime.id;
+    if (!/^[a-p]{32}$/.test(extensionId || "")) {
+        throw new Error("Không xác định được ID Extension trong Chrome.");
+    }
+    const res = await fetch(`${API_BASE}${SCAMSHIELD_CONFIG.EXTENSION_SCAN_PATH}`, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json", "X-ScamShield-Extension-ID": extensionId },
         body: JSON.stringify({ url }),
         signal,
     });
