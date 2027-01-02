@@ -11,7 +11,7 @@ from time import monotonic
 from urllib.parse import urlsplit
 
 from fastapi import APIRouter, Depends, Request
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 
 from backend.shared.supabase_store import SupabaseStore, get_store
 from backend.shared.dataset_urls import dataset_url
@@ -20,6 +20,7 @@ from backend.src.api_protection import ApiError, analysis_slot, log_failure
 from backend.src.dataset_store import Dataset, lookup_url
 from backend.src.domain_info import get_domain_info, resolve_dns
 from backend.src.features import get_advanced_insights
+from backend.src.extension_access import EXTENSION_PATH, require_extension_client
 from backend.src.network_safety import UnsafeTarget, ip_literal, public_addresses
 
 
@@ -36,6 +37,11 @@ class URLRequest(BaseModel):
     url: str
     # Same request field/limit as Admin login and public reports.
     captcha_token: str | None = Field(default=None, max_length=4096)
+
+
+class ExtensionURLRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    url: str = Field(min_length=1, max_length=2048)
 
 
 @dataclass(frozen=True)
@@ -250,10 +256,22 @@ _predict_cache = _PredictCache()
 
 @router.post("/predict")
 def predict(body: URLRequest, request: Request, store: SupabaseStore = Depends(get_store)):
-    # Validate + chặn SSRF trước, kể cả khi kết quả lấy từ cache.
     target = parse_target(body.url)
-    # A cache hit must not bypass the shared anti-bot check.
+    # No extension header can bypass the website's Turnstile requirement.
     verify_turnstile(body.captcha_token, request)
+    return _prediction_result(target, request, store)
+
+
+@router.post(EXTENSION_PATH, tags=["Extension"])
+def predict_extension(body: ExtensionURLRequest, request: Request, store: SupabaseStore = Depends(get_store)):
+    # Deliberately public, opt-in and rate-limited; no Admin/report privileges.
+    require_extension_client(request)
+    target = parse_target(body.url)
+    return _prediction_result(target, request, store)
+
+
+def _prediction_result(target: Target, request: Request, store: SupabaseStore) -> dict:
+    # Both entry points validate access and target before reading this cache.
     cached = _predict_cache.get(target.url)
     if cached is not None:
         # Giữ nguyên cách viết URL của lượt hỏi này; shape response không đổi.

@@ -14,6 +14,7 @@ from backend.src.api_protection import (
     error_response, log_failure, logger,
 )
 from backend.src.inference import load_pipeline
+from backend.src.extension_access import EXTENSION_PATH, ExtensionCORSMiddleware
 from backend.src.prediction import router as prediction_router
 from backend.src.public_reports import router as reports_router
 from backend.src.public_stats import StatsCache, router as stats_router
@@ -64,7 +65,7 @@ def create_app() -> FastAPI:
     @app.middleware("http")
     async def no_cache(request, call_next):
         response = await call_next(request)
-        if request.url.path in {"/stats", "/api/reports", "/predict", "/domain-info", "/health"}:
+        if request.url.path in {"/stats", "/api/reports", "/predict", EXTENSION_PATH, "/domain-info", "/health"}:
             response.headers["Cache-Control"] = "no-store"
         return response
 
@@ -83,6 +84,7 @@ def create_app() -> FastAPI:
         CORSMiddleware, allow_origins=origins, allow_methods=["GET", "POST"],
         allow_headers=["Content-Type", "Accept"], expose_headers=["X-Request-ID", "Retry-After"],
     )
+    app.add_middleware(ExtensionCORSMiddleware)
     # Thêm sau cùng = lớp ngoài cùng: header bảo mật có mặt cả trên response
     # lỗi/preflight của các middleware bên trong (S-8).
     app.add_middleware(SecurityHeadersMiddleware)

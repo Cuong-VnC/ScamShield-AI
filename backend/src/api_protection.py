@@ -229,6 +229,8 @@ DEFAULT_ROUTE_LIMITS = {
     ("POST", "/api/admin/auth/login"): (5, 5 / 60, 10, 10 / 60),
     # Báo cáo có thể kèm ảnh (body tới ~6 MB): burst 5, nạp 5/phút/IP.
     ("POST", "/api/reports"): (5, 5 / 60, 20, 20 / 60),
+    # Opt-in public extension scan: burst 5, replenish 10/minute per IP.
+    ("POST", "/api/extension/predict"): (5, 10 / 60, 5, 10 / 60),
 }
 
 # Route được nhận body lớn hơn MAX_BODY_BYTES: (số byte tối đa, giây chờ body).
@@ -258,6 +260,9 @@ class RequestProtection:
         self.route_limiters = {
             route: RateLimiter(*config) for route, config in limits.items() if config
         }
+        # Hard shared budget in addition to the per-IP limit. Each worker has
+        # its own budget; use one worker or an external shared gateway limiter.
+        self.extension_global_limiter = RateLimiter(shared_capacity=20, shared_refill=20 / 60)
 
     async def __call__(self, scope, receive, send):
         if scope["type"] != "http":
@@ -282,6 +287,8 @@ class RequestProtection:
         try:
             if guarded:
                 allowed, retry_after = (route_limiter or self.limiter).allow(_client_key(scope))
+                if allowed and (method, path) == ("POST", "/api/extension/predict"):
+                    allowed, retry_after = self.extension_global_limiter.allow(None)
                 if not allowed:
                     response = error_response(429, "Too many requests", "RATE_LIMITED",
                                               {"Retry-After": str(retry_after)})

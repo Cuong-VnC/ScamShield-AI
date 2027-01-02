@@ -17,7 +17,8 @@
       "js": [
         "config.js",
         "url-sanitize.js",
-        "content.js"
+        "content.js",
+        "report-prefill.js"
       ],
       "matches": [
         "<all_urls>"

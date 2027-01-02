@@ -8,5 +8,6 @@
 // mà máy chủ trả 404.
 const SCAMSHIELD_CONFIG = {
     API_BASE: "https://scamshield-ai-a1xa.onrender.com",
+    EXTENSION_SCAN_PATH: "/api/extension/predict",
     SITE_URL: "https://scamshield-ai.cuongvnc.cv/",
 };

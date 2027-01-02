@@ -51,13 +51,13 @@
             <p class="checked-at" id="checkedAt"></p>
         </section>
 
-        <!-- Báo cáo URL này tới Admin (POST /api/reports, không cần đăng nhập) -->
+        <!-- Tiếp tục báo cáo trên web có xác minh Cloudflare -->
         <!-- Ẩn mặc định, bấm nút cờ 🚩 ở hàng icon bên dưới để mở. -->
         <section class="report-box" id="reportBox" hidden>
             <p class="report-title"><strong>Báo cáo URL này</strong></p>
-            <p class="hint">Thấy trang này lừa đảo nhưng extension chưa phát hiện? Gửi báo cáo để Admin xem xét và đưa vào blacklist.</p>
+            <p class="hint">Thấy trang này đáng ngờ? Tiếp tục trên web để xác minh Cloudflare và gửi báo cáo tới Admin.</p>
             <textarea id="reportReason" rows="2" maxlength="500" placeholder="Lý do báo cáo — ví dụ: giả mạo trang đăng nhập ngân hàng…"></textarea>
-            <button type="button" id="reportBtn" class="btn-report">Gửi báo cáo</button>
+            <button type="button" id="reportBtn" class="btn-report">Tiếp tục xác minh</button>
             <p class="hint" id="reportStatus" hidden></p>
         </section>
 
